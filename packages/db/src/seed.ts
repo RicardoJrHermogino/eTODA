@@ -159,9 +159,10 @@ async function seedDatabase() {
 	}))
 
 	const roleDescriptions: Record<RoleName, string> = {
-		Admin: "Super-administrator; full access via role-name short-circuit",
-		Manager: "Can manage posts and read users",
-		User: "Standard user with read access to posts",
+		Admin: "System administrator; full platform access via role-name short-circuit",
+		Officer: "TODA officer; manages drivers, queue, dues, and announcements",
+		Driver: "TODA driver; manages queue position and accepts bookings",
+		Passenger: "Passenger; books rides and views trip history",
 	}
 
 	const seedRoles: Array<typeof roles.$inferInsert> = ROLE_NAMES.map(name => ({
@@ -172,13 +173,35 @@ async function seedDatabase() {
 	}))
 
 	const permissionDescriptions: Record<PermissionName, string> = {
-		"posts:read": "Read posts",
-		"posts:create": "Create posts",
-		"posts:edit": "Edit posts",
-		"posts:delete": "Delete posts",
-		"posts:*": "All actions on posts",
+		"platform:read": "View platform-wide metrics",
+		"platform:manage": "Manage platform configuration",
+		"toda:read": "View TODA profiles and status",
+		"toda:create": "Submit TODA registration applications",
+		"toda:manage": "Approve, reject, and manage TODAs",
+		"toda:*": "All TODA management actions",
+		"driver:read": "View driver roster and profiles",
+		"driver:manage": "Approve, suspend, and manage drivers",
+		"driver:*": "All driver management actions",
+		"queue:read": "View live queue and history",
+		"queue:manage": "Override queue positions and audit logs",
+		"queue:*": "All queue management actions",
+		"booking:read": "View bookings and trip history",
+		"booking:create": "Create passenger bookings",
+		"booking:manage": "Manage dispatch and trip lifecycle",
+		"booking:*": "All booking actions",
+		"attendance:read": "View attendance records and reports",
+		"attendance:manage": "Edit attendance with audit trail",
+		"attendance:*": "All attendance actions",
+		"dues:read": "View dues balances and payment history",
+		"dues:manage": "Configure dues, verify payments, manage penalties",
+		"dues:*": "All dues management actions",
+		"announcement:read": "View announcements",
+		"announcement:manage": "Create and manage announcements",
+		"announcement:*": "All announcement actions",
+		"report:read": "View operational reports and dashboards",
+		"report:export": "Export reports for LGU submission",
 		"users:read": "Read user profiles",
-		"users:manage": "Manage users",
+		"users:manage": "Manage users and role assignments",
 	}
 
 	const seedPermissions: Array<typeof permissions.$inferInsert> = PERMISSION_NAMES.map(name => ({
@@ -190,15 +213,26 @@ async function seedDatabase() {
 
 	// Role -> permission names. Admin omitted: granted via role-name short-circuit.
 	const rolePermissionNames: Partial<Record<RoleName, PermissionName[]>> = {
-		Manager: ["posts:*", "users:read"],
-		User: ["posts:read"],
+		Officer: [
+			"toda:read",
+			"driver:*",
+			"queue:*",
+			"booking:*",
+			"attendance:*",
+			"dues:*",
+			"announcement:*",
+			"report:read",
+			"report:export",
+		],
+		Driver: ["queue:read", "booking:read", "booking:manage", "attendance:read", "dues:read", "announcement:read"],
+		Passenger: ["booking:read", "booking:create", "announcement:read"],
 	}
 
 	// User id -> role name.
 	const userRoleAssignments: Array<{ userId: string; roleName: RoleName }> = [
 		{ userId: "seed-user-admin", roleName: ADMIN_ROLE },
-		{ userId: "seed-user-alex", roleName: "User" },
-		{ userId: "seed-user-sam", roleName: "User" },
+		{ userId: "seed-user-alex", roleName: "Officer" },
+		{ userId: "seed-user-sam", roleName: "Passenger" },
 	]
 
 	let rolePermissionCount = 0

@@ -5,12 +5,12 @@ import { MePermissionsSchema, type MePermissions } from "./me.schema"
 describe("MePermissionsSchema", () => {
 	it("parses current-user roles and permissions", () => {
 		const result: MePermissions = MePermissionsSchema.parse({
-			roles: ["Manager", "User"],
-			permissions: ["posts:*", "users:read"],
+			roles: ["Officer", "Passenger"],
+			permissions: ["booking:*", "users:read"],
 		})
 
-		expect(result.roles).toEqual(["Manager", "User"])
-		expect(result.permissions).toEqual(["posts:*", "users:read"])
+		expect(result.roles).toEqual(["Officer", "Passenger"])
+		expect(result.permissions).toEqual(["booking:*", "users:read"])
 	})
 
 	it("allows an admin role without expanded permissions", () => {

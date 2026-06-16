@@ -28,7 +28,7 @@ export class TodosController {
 		})
 	}
 
-	@RequirePermissions("posts:create")
+	@RequirePermissions("platform:manage")
 	@Implement(v1.example.todo.create)
 	async createTodo(
 		@Session()
@@ -39,7 +39,7 @@ export class TodosController {
 		})
 	}
 
-	@RequirePermissions("posts:edit")
+	@RequirePermissions("platform:manage")
 	@Implement(v1.example.todo.update)
 	async updateTodo() {
 		return implement(v1.example.todo.update).handler(async ({ input }) => {
@@ -47,7 +47,7 @@ export class TodosController {
 		})
 	}
 
-	@RequirePermissions("posts:delete")
+	@RequirePermissions("platform:manage")
 	@Implement(v1.example.todo.delete)
 	async removeTodo() {
 		return implement(v1.example.todo.delete).handler(async ({ input }) => {

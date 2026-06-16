@@ -32,9 +32,9 @@ interface TodosViewProps {
 }
 
 export function TodosView({ access }: TodosViewProps) {
-	const canCreate = canAccess(access, { requiredPermission: "posts:create" })
-	const canEdit = canAccess(access, { requiredPermission: "posts:edit" })
-	const canDelete = canAccess(access, { requiredPermission: "posts:delete" })
+	const canCreate = canAccess(access, { requiredPermission: "platform:manage" })
+	const canEdit = canAccess(access, { requiredPermission: "platform:manage" })
+	const canDelete = canAccess(access, { requiredPermission: "platform:manage" })
 
 	const { data: todos, isLoading, isError, error } = useTodosQuery()
 	const createTodo = useCreateTodoMutation()

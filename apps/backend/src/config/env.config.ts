@@ -23,6 +23,13 @@ export const env = createEnv({
 		// OAuth (optional)
 		GOOGLE_CLIENT_ID: z.string().optional(),
 		GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+		// Transactional email (Resend) + public app URL for auth email links.
+		// Optional: when Resend is unconfigured, the auth package logs the
+		// verification/reset URL in development instead of failing.
+		RESEND_API_KEY: z.string().optional(),
+		AUTH_EMAIL_FROM: z.string().optional(),
+		AUTH_APP_URL: z.string().optional(),
 	},
 	runtimeEnv: process.env,
 	skipValidation: !!process.env.CI || process.env.npm_lifecycle_event === "lint",

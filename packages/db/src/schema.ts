@@ -2,20 +2,53 @@ import { defineRelations } from "drizzle-orm"
 import { index, primaryKey } from "drizzle-orm/pg-core"
 
 import { createTable } from "./utils/table.js"
+import {
+	announcements,
+	attendanceRecords,
+	authAuditLogs,
+	bookings,
+	bookingDispatchAttempts,
+	drivers,
+	duesEntries,
+	duesPayments,
+	duesTypes,
+	fareConfigs,
+	notifications,
+	penalties,
+	queueAuditLogs,
+	queueEntries,
+	ratings,
+	todaDocuments,
+	todas,
+	zoneFares,
+} from "./schema/etoda.js"
+import { users } from "./schema/users.js"
+
+export { users }
+export {
+	announcements,
+	attendanceRecords,
+	authAuditLogs,
+	bookings,
+	bookingDispatchAttempts,
+	drivers,
+	duesEntries,
+	duesPayments,
+	duesTypes,
+	fareConfigs,
+	notifications,
+	penalties,
+	queueAuditLogs,
+	queueEntries,
+	ratings,
+	todaDocuments,
+	todas,
+	zoneFares,
+}
 
 // ============================================================================
 // BETTER AUTH TABLES
 // ============================================================================
-
-export const users = createTable("users", t => ({
-	id: t.text("id").primaryKey(),
-	name: t.text("name").notNull(),
-	email: t.text("email").notNull().unique(),
-	emailVerified: t.boolean("email_verified").default(false).notNull(),
-	image: t.text("image"),
-	createdAt: t.timestamp("created_at").notNull().defaultNow(),
-	updatedAt: t.timestamp("updated_at").notNull().defaultNow(),
-}))
 
 export const sessions = createTable("sessions", t => ({
 	id: t.text("id").primaryKey(),
@@ -169,7 +202,35 @@ export const rolePermissions = createTable(
 // RELATIONS
 // ============================================================================
 export const relations = defineRelations(
-	{ users, sessions, accounts, todos, tickets, roles, permissions, userRoles, rolePermissions },
+	{
+		users,
+		sessions,
+		accounts,
+		todos,
+		tickets,
+		roles,
+		permissions,
+		userRoles,
+		rolePermissions,
+		todas,
+		todaDocuments,
+		fareConfigs,
+		zoneFares,
+		drivers,
+		queueEntries,
+		queueAuditLogs,
+		bookings,
+		bookingDispatchAttempts,
+		attendanceRecords,
+		duesTypes,
+		duesEntries,
+		duesPayments,
+		penalties,
+		announcements,
+		notifications,
+		ratings,
+		authAuditLogs,
+	},
 	r => ({
 		users: {
 			sessions: r.many.sessions(),
@@ -245,6 +306,24 @@ export const schema = Object.assign(
 		permissions,
 		userRoles,
 		rolePermissions,
+		todas,
+		todaDocuments,
+		fareConfigs,
+		zoneFares,
+		drivers,
+		queueEntries,
+		queueAuditLogs,
+		bookings,
+		bookingDispatchAttempts,
+		attendanceRecords,
+		duesTypes,
+		duesEntries,
+		duesPayments,
+		penalties,
+		announcements,
+		notifications,
+		ratings,
+		authAuditLogs,
 	},
 	relations
 )

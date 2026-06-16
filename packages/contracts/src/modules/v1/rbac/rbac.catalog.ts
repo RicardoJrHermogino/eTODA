@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 /**
- * RBAC catalog
+ * RBAC catalog — eTODA roles and permissions.
  *
  * Shared role and permission constants, Zod enums, and inferred types.
  * Consumed by the backend RBAC guard, seed scripts, and the frontend.
@@ -11,8 +11,8 @@ import { z } from "zod"
 // Role names
 // ---------------------------------------------------------------------------
 
-/** Canonical role names. Order is significant for display only. */
-export const ROLE_NAMES = ["Admin", "Manager", "User"] as const
+/** Canonical eTODA role names. Order is significant for display only. */
+export const ROLE_NAMES = ["Admin", "Officer", "Driver", "Passenger"] as const
 
 /** Zod enum validating a role name. */
 export const RoleNameSchema = z.enum(ROLE_NAMES)
@@ -26,6 +26,22 @@ export const ADMIN_ROLE = "Admin" as const
 /** A valid role name. */
 export type RoleName = z.infer<typeof RoleNameSchema>
 
+/**
+ * Roles a member of the public may select during self-registration.
+ *
+ * `Admin` is intentionally excluded: administrators are seeded or assigned by an
+ * existing administrator, never granted through public sign-up. The registration
+ * contract and the auth sign-up hooks both validate against this list so a
+ * crafted request cannot escalate a new account to a privileged role.
+ */
+export const PUBLIC_SIGNUP_ROLE_NAMES = ["Passenger", "Driver", "Officer"] as const
+
+/** Zod enum validating a role name allowed for public self-registration. */
+export const PublicSignupRoleNameSchema = z.enum(PUBLIC_SIGNUP_ROLE_NAMES)
+
+/** A role name a member of the public may self-assign at registration. */
+export type PublicSignupRoleName = z.infer<typeof PublicSignupRoleNameSchema>
+
 // ---------------------------------------------------------------------------
 // Permission catalog
 // ---------------------------------------------------------------------------
@@ -33,24 +49,46 @@ export type RoleName = z.infer<typeof RoleNameSchema>
 /**
  * Permission naming convention: `resource:action`.
  *
- * - `resource` is the noun being protected (e.g. `posts`, `users`).
- * - `action` is the verb performed on it (e.g. `read`, `create`).
- *
  * Wildcard semantics: `resource:*` grants all actions on that resource.
- * When checking a required permission `resource:<action>`, the guard treats a
- * granted `resource:*` as a match for any action on that resource. Example:
- * holding `posts:*` satisfies a required `posts:read`, `posts:create`,
- * `posts:edit`, or `posts:delete`.
  */
 export const PERMISSION_NAMES = [
-	// Granular post actions
-	"posts:read",
-	"posts:create",
-	"posts:edit",
-	"posts:delete",
-	// Wildcard: grants all actions on the `posts` resource (resource:* convention)
-	"posts:*",
-	// User management actions
+	// Platform administration
+	"platform:read",
+	"platform:manage",
+	// TODA management
+	"toda:read",
+	"toda:create",
+	"toda:manage",
+	"toda:*",
+	// Driver management
+	"driver:read",
+	"driver:manage",
+	"driver:*",
+	// Queue management
+	"queue:read",
+	"queue:manage",
+	"queue:*",
+	// Bookings
+	"booking:read",
+	"booking:create",
+	"booking:manage",
+	"booking:*",
+	// Attendance
+	"attendance:read",
+	"attendance:manage",
+	"attendance:*",
+	// Dues
+	"dues:read",
+	"dues:manage",
+	"dues:*",
+	// Announcements
+	"announcement:read",
+	"announcement:manage",
+	"announcement:*",
+	// Reports
+	"report:read",
+	"report:export",
+	// User management (system admin)
 	"users:read",
 	"users:manage",
 ] as const

@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
 
 import { Button, buttonVariants } from "@/core/components/ui/button"
@@ -23,7 +24,16 @@ import { TermsPrivacyNote } from "@/features/auth/components/terms-privacy-note"
 import { useLoginMutation } from "../api/login.hooks"
 import { LoginSchema } from "../api/login.schema"
 
+function isUnverifiedError(error: unknown): boolean {
+	if (!(error instanceof Error)) return false
+	return /verif/i.test(error.message)
+}
+
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+	const searchParams = useSearchParams()
+	const justVerified = searchParams.get("verified") === "true"
+	const justReset = searchParams.get("reset") === "true"
+
 	const { mutateAsync: login, isPending, isError, error } = useLoginMutation()
 
 	const form = useForm({
@@ -38,6 +48,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 			await login(value)
 		},
 	})
+
+	const showUnverifiedHelp = isError && isUnverifiedError(error)
 
 	return (
 		<div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -56,9 +68,41 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 								<p className="text-muted-foreground text-balance">Login to your account</p>
 							</div>
 
+							{justVerified && (
+								<div
+									role="status"
+									className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400"
+								>
+									Your email is verified. You can now sign in.
+								</div>
+							)}
+
+							{justReset && (
+								<div
+									role="status"
+									className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400"
+								>
+									Your password has been updated. Please sign in.
+								</div>
+							)}
+
 							{isError && (
-								<div className="bg-destructive/10 text-destructive dark:bg-destructive/20 rounded-lg p-3 text-sm">
+								<div
+									role="alert"
+									className="bg-destructive/10 text-destructive dark:bg-destructive/20 rounded-lg p-3 text-sm"
+								>
 									{error instanceof Error ? error.message : "An unexpected error occurred"}
+									{showUnverifiedHelp && (
+										<>
+											{" "}
+											<Link
+												href={`/verify-email?email=${encodeURIComponent(form.state.values.email)}`}
+												className="font-medium underline underline-offset-4"
+											>
+												Resend verification email
+											</Link>
+										</>
+									)}
 								</div>
 							)}
 
@@ -97,7 +141,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 											<div className="flex items-center">
 												<FieldLabel htmlFor={field.name}>Password</FieldLabel>
 												<Link
-													href="#"
+													href="/forgot-password"
 													className={cn(
 														buttonVariants({ size: "sm", variant: "link" }),
 														"text-card-foreground ml-auto h-auto"

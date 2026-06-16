@@ -21,13 +21,13 @@ describe("canAccess", () => {
 
 	it("allows exact permission matches", () => {
 		expect(
-			canAccess({ roles: [], permissions: ["posts:read"] }, { requiredPermission: "posts:read" })
+			canAccess({ roles: [], permissions: ["booking:read"] }, { requiredPermission: "booking:read" })
 		).toBe(true)
 	})
 
 	it("allows resource wildcard permission matches", () => {
 		expect(
-			canAccess({ roles: [], permissions: ["posts:*"] }, { requiredPermission: "posts:delete" })
+			canAccess({ roles: [], permissions: ["booking:*"] }, { requiredPermission: "booking:manage" })
 		).toBe(true)
 	})
 
@@ -41,14 +41,16 @@ describe("canAccess", () => {
 	})
 
 	it("allows role requirements to match", () => {
-		expect(canAccess({ roles: ["Manager"], permissions: [] }, { requiredRole: "Manager" })).toBe(
+		expect(canAccess({ roles: ["Officer"], permissions: [] }, { requiredRole: "Officer" })).toBe(
 			true
 		)
 	})
 
 	it("denies restricted items when no requirement matches", () => {
 		expect(canAccess(noAccess, { requiredPermission: "users:read" })).toBe(false)
-		expect(canAccess({ roles: ["User"], permissions: [] }, { requiredRole: "Manager" })).toBe(false)
+		expect(canAccess({ roles: ["Passenger"], permissions: [] }, { requiredRole: "Officer" })).toBe(
+			false
+		)
 	})
 })
 
@@ -61,7 +63,7 @@ describe("navItems", () => {
 				expect.objectContaining({
 					label: "Todos / Posts",
 					href: "/todos",
-					requiredPermission: "posts:read",
+					requiredPermission: "report:read",
 				}),
 				expect.objectContaining({
 					label: "User Management",
@@ -80,7 +82,7 @@ describe("navItems", () => {
 		])
 
 		expect(
-			getAccessibleNavItems({ roles: [], permissions: ["posts:*"] }).map(item => item.label)
+			getAccessibleNavItems({ roles: [], permissions: ["report:read"] }).map(item => item.label)
 		).toContain("Todos / Posts")
 
 		expect(

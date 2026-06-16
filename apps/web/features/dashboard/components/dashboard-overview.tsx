@@ -42,7 +42,7 @@ interface DashboardOverviewProps {
 }
 
 export function DashboardOverview({ user, access }: DashboardOverviewProps) {
-	const canReadPosts = canAccess(access, { requiredPermission: "posts:read" })
+	const canReadPosts = canAccess(access, { requiredPermission: "report:read" })
 	const canReadUsers = canAccess(access, {
 		requiredPermission: ["users:read", "users:manage"],
 	})

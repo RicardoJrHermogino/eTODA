@@ -3,11 +3,10 @@ import { RbacService } from "./rbac.service"
 jest.mock("@repo/contracts", () => ({
 	ADMIN_ROLE: "Admin",
 	PERMISSION_NAMES: [
-		"posts:read",
-		"posts:create",
-		"posts:edit",
-		"posts:delete",
-		"posts:*",
+		"booking:read",
+		"booking:create",
+		"booking:manage",
+		"booking:*",
 		"users:read",
 		"users:manage",
 	],
@@ -33,8 +32,8 @@ describe("RbacService", () => {
 	it("returns all resolved roles and catalog-ordered permissions from the cached resolved set", async () => {
 		const cacheService = {
 			get: jest.fn(() => ({
-				roleNames: new Set(["User", "Admin", "Owner"]),
-				permissionNames: new Set(["users:read", "posts:read", "posts:*", "billing:read"]),
+				roleNames: new Set(["Passenger", "Admin", "Owner"]),
+				permissionNames: new Set(["users:read", "booking:read", "booking:*", "billing:read"]),
 			})),
 			set: jest.fn(),
 			invalidate: jest.fn(),
@@ -43,8 +42,8 @@ describe("RbacService", () => {
 		const service = new RbacService(cacheService as never)
 
 		await expect(service.getUserAccess("user-1")).resolves.toEqual({
-			roles: ["Admin", "Owner", "User"],
-			permissions: ["posts:read", "posts:*", "users:read"],
+			roles: ["Admin", "Owner", "Passenger"],
+			permissions: ["booking:read", "booking:*", "users:read"],
 		})
 		expect(cacheService.get).toHaveBeenCalledWith("user-1")
 		expect(cacheService.set).not.toHaveBeenCalled()

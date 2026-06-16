@@ -12,15 +12,14 @@ jest.mock("@orpc/nest", () => ({
 jest.mock("@repo/contracts", () => ({
 	ADMIN_ROLE: "Admin",
 	PERMISSION_NAMES: [
-		"posts:read",
-		"posts:create",
-		"posts:edit",
-		"posts:delete",
-		"posts:*",
+		"booking:read",
+		"booking:create",
+		"booking:manage",
+		"booking:*",
 		"users:read",
 		"users:manage",
 	],
-	ROLE_NAMES: ["Admin", "Manager", "User"],
+	ROLE_NAMES: ["Admin", "Officer", "Driver", "Passenger"],
 }))
 
 jest.mock("@/common/rbac/rbac.service", () => ({
@@ -64,13 +63,13 @@ describe("MeController", () => {
 
 	it("returns the current user's roles and permissions", async () => {
 		rbacService.getUserAccess.mockResolvedValue({
-			roles: ["User"],
-			permissions: ["posts:read"],
+			roles: ["Passenger"],
+			permissions: ["booking:read"],
 		})
 
 		await expect(controller.getPermissions({ user: { id: "user-1" } } as never)).resolves.toEqual({
-			roles: ["User"],
-			permissions: ["posts:read"],
+			roles: ["Passenger"],
+			permissions: ["booking:read"],
 		})
 		expect(rbacService.getUserAccess).toHaveBeenCalledWith("user-1")
 	})

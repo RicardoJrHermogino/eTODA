@@ -48,6 +48,10 @@ export type {
 	RemoveRoleRequest,
 } from "./modules/v1/rbac/rbac.schema.js"
 
+// Auth registration contract (shared web form + backend sign-up validation)
+export { RegisterInputSchema } from "./modules/v1/auth/register.schema.js"
+export type { RegisterInput } from "./modules/v1/auth/register.schema.js"
+
 // Current-user access schemas
 export { meContract } from "./modules/v1/me/me.contract.js"
 export { MePermissionsSchema } from "./modules/v1/me/me.schema.js"
