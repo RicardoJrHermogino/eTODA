@@ -19,9 +19,10 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
 			<Button
 				type="button"
 				variant="ghost"
+				size="icon-sm"
 				onClick={() => setShowPassword(!showPassword)}
 				aria-label={showPassword ? "Hide password" : "Show password"}
-				className="absolute right-0 px-2 hover:bg-transparent!"
+				className="text-secondary-foreground absolute top-1/2 right-1 -translate-y-1/2 shadow-none hover:bg-transparent!"
 				tabIndex={-1}
 			>
 				<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} strokeWidth={2} />

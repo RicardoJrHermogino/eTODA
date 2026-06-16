@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/shared/widgets/app_card.dart';
 
 class SettingsGroup extends StatelessWidget {
@@ -13,11 +14,12 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final divider = Divider(
-      height: 0.5,
-      thickness: 0.5,
-      color: theme.colorScheme.outlineVariant,
+    const divider = Divider(
+      height: 1,
+      thickness: 1,
+      indent: AppSpacing.s16,
+      endIndent: AppSpacing.s16,
+      color: AppColors.progressTrack,
     );
 
     final groupedChildren = <Widget>[];
@@ -31,6 +33,7 @@ class SettingsGroup extends StatelessWidget {
     return AppCard(
       margin: margin,
       padding: EdgeInsets.zero,
+      borderRadius: AppRadii.cardRadius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: groupedChildren,

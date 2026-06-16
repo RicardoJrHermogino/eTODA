@@ -12,16 +12,12 @@ class AuthState extends _$AuthState {
     return ref.read(authRepositoryProvider).getSession();
   }
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).signIn(
-            email: email,
-            password: password,
-          ),
+      () => ref
+          .read(authRepositoryProvider)
+          .signIn(email: email, password: password),
     );
   }
 
@@ -29,15 +25,24 @@ class AuthState extends _$AuthState {
     required String email,
     required String password,
     required String name,
+    required String contactNumber,
+    required String role,
+    required bool privacyConsentAccepted,
   }) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).signUp(
+    state = await AsyncValue.guard(() async {
+      await ref
+          .read(authRepositoryProvider)
+          .signUp(
             email: email,
             password: password,
             name: name,
-          ),
-    );
+            contactNumber: contactNumber,
+            role: role,
+            privacyConsentAccepted: privacyConsentAccepted,
+          );
+      return null;
+    });
   }
 
   Future<void> signOut() async {

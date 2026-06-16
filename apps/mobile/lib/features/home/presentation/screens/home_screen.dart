@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:mobile/core/navigation/navigation_provider.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/core/widgets/tour_item.dart';
 import 'package:mobile/features/home/presentation/providers/tour_provider.dart';
 import 'package:mobile/features/home/presentation/widgets/dashboard_tab.dart';
@@ -11,6 +12,7 @@ import 'package:mobile/features/todos/presentation/screens/todos_screen.dart';
 import 'package:mobile/features/home/presentation/widgets/settings_tab.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:mobile/services/storage/tour_storage_service.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -21,14 +23,36 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _checkedFirstRun = false;
-  final _showcaseKey = GlobalKey<ShowCaseWidgetState>();
   final _tabController = PersistentTabController(initialIndex: 0);
+  late final ShowcaseView _showcaseView;
 
   /// Number of tabs in the bottom nav. Keep in sync with [_buildBody].
   static const _tabCount = 4;
 
   @override
+  void initState() {
+    super.initState();
+    _showcaseView = ShowcaseView.register(
+      onStart: (index, key) {
+        // Auto-navigate to the tab that owns the next showcase target.
+        final tabIndex = TourRegistry.instance.tabForKey(key);
+        if (tabIndex != null && _tabController.index != tabIndex) {
+          _tabController.jumpToTab(tabIndex);
+          ref.read(navigationControllerProvider.notifier).setTab(tabIndex);
+        }
+      },
+      onFinish: () {
+        final userId = ref.read(currentUserProvider)?.id;
+        if (userId != null) {
+          ref.read(tourStorageServiceProvider).completeTour(userId);
+        }
+      },
+    );
+  }
+
+  @override
   void dispose() {
+    _showcaseView.unregister();
     _tabController.dispose();
     super.dispose();
   }
@@ -49,8 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.read(navigationControllerProvider.notifier).setTab(0);
     await WidgetsBinding.instance.endOfFrame;
 
-    _showcaseKey.currentState
-        ?.startShowCase(TourRegistry.instance.orderedKeys);
+    _showcaseView.startShowCase(TourRegistry.instance.orderedKeys);
   }
 
   @override
@@ -63,37 +86,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     });
 
-    return ShowCaseWidget(
-      key: _showcaseKey,
-      onStart: (index, key) {
-        // Auto-navigate to the tab that owns the next showcase target.
-        final tabIndex = TourRegistry.instance.tabForKey(key);
-        if (tabIndex != null && _tabController.index != tabIndex) {
-          _tabController.jumpToTab(tabIndex);
-          ref.read(navigationControllerProvider.notifier).setTab(tabIndex);
-        }
-      },
-      onFinish: () {
-        final userId = ref.read(currentUserProvider)?.id;
-        if (userId != null) {
-          ref.read(tourStorageServiceProvider).completeTour(userId);
-        }
-      },
-      builder: (showcaseContext) => _buildBody(),
-    );
+    return _buildBody();
   }
 
   Widget _buildBody() {
-    final theme = Theme.of(context);
-
     // Auto-start the tour for first-time users, once.
     if (!_checkedFirstRun) {
       _checkedFirstRun = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final userId = ref.read(currentUserProvider)?.id;
         if (userId == null) return;
-        final hasCompleted =
-            ref.read(tourStorageServiceProvider).hasCompletedTour(userId);
+        final hasCompleted = ref
+            .read(tourStorageServiceProvider)
+            .hasCompletedTour(userId);
         if (!hasCompleted) {
           _ensureAllTabsMountedThenStart();
         }
@@ -105,37 +110,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         PersistentTabConfig(
           screen: const DashboardTab(),
           item: ItemConfig(
-            icon: const Icon(Icons.home_outlined),
+            icon: const Icon(TablerIcons.home2),
             title: 'Home',
-            activeForegroundColor: theme.colorScheme.primary,
-            inactiveForegroundColor: theme.colorScheme.onSurfaceVariant,
+            activeForegroundColor: AppColors.black,
+            inactiveForegroundColor: AppColors.tertiary,
           ),
         ),
         PersistentTabConfig(
           screen: const TodosScreen(),
           item: ItemConfig(
-            icon: const Icon(Icons.checklist_outlined),
-            title: 'Todos',
-            activeForegroundColor: theme.colorScheme.primary,
-            inactiveForegroundColor: theme.colorScheme.onSurfaceVariant,
+            icon: const Icon(TablerIcons.checklist),
+            title: 'Tasks',
+            activeForegroundColor: AppColors.black,
+            inactiveForegroundColor: AppColors.tertiary,
           ),
         ),
         PersistentTabConfig(
           screen: const ProfileScreen(),
           item: ItemConfig(
-            icon: const Icon(Icons.person_outlined),
+            icon: const Icon(TablerIcons.user),
             title: 'Profile',
-            activeForegroundColor: theme.colorScheme.primary,
-            inactiveForegroundColor: theme.colorScheme.onSurfaceVariant,
+            activeForegroundColor: AppColors.black,
+            inactiveForegroundColor: AppColors.tertiary,
           ),
         ),
         PersistentTabConfig(
           screen: const SettingsTab(),
           item: ItemConfig(
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(TablerIcons.settings),
             title: 'Settings',
-            activeForegroundColor: theme.colorScheme.primary,
-            inactiveForegroundColor: theme.colorScheme.onSurfaceVariant,
+            activeForegroundColor: AppColors.black,
+            inactiveForegroundColor: AppColors.tertiary,
           ),
         ),
       ],
@@ -147,13 +152,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: Style1BottomNavBar(
           navBarConfig: navBarConfig,
           navBarDecoration: NavBarDecoration(
-            color: theme.colorScheme.surface,
-            border: Border(
-              top: BorderSide(
-                color: theme.colorScheme.outlineVariant,
-                width: 0.5,
-              ),
-            ),
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadii.tabContainer),
+            border: Border.all(color: AppColors.lightGray),
           ),
         ),
       ),
@@ -161,7 +162,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onTabChanged: (index) {
         ref.read(navigationControllerProvider.notifier).setTab(index);
       },
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: AppColors.offWhite,
       handleAndroidBackButtonPress: true,
       stateManagement: true,
       screenTransitionAnimation: const ScreenTransitionAnimation(

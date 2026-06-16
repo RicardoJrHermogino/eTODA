@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
+import { RegisterForm } from "./register-form"
+
 const mutateAsync = vi.fn()
 
 vi.mock("../api/register.hooks", () => ({
@@ -18,8 +20,6 @@ vi.mock("../api/register.hooks", () => ({
 vi.mock("@/features/auth/components/social-login-buttons", () => ({
 	SocialLoginButtons: () => null,
 }))
-
-import { RegisterForm } from "./register-form"
 
 describe("RegisterForm", () => {
 	it("renders the contact number, role options, and privacy consent fields", () => {

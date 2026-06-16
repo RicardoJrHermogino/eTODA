@@ -8,6 +8,7 @@ import 'package:mobile/features/todos/presentation/providers/todos_provider.dart
 import 'package:mobile/shared/widgets/task_tile.dart';
 import 'package:mobile/shared/widgets/app_text_field.dart';
 import 'package:mobile/shared/widgets/app_button.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class TodosScreen extends ConsumerWidget {
   const TodosScreen({super.key});
@@ -26,7 +27,7 @@ class TodosScreen extends ConsumerWidget {
           description:
               'View, complete, and swipe to delete your tasks here. '
               'Pull down to refresh.',
-          child: const Text('Todos'),
+          child: const Text('Tasks'),
         ),
       ),
       body: todosAsync.when(
@@ -36,18 +37,13 @@ class TodosScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.checklist_rounded,
-                    size: 48,
-                    color: theme.colorScheme.onSurface.withOpacity(0.15),
-                  ),
+                  Icon(TablerIcons.checklist, size: 48, color: AppColors.muted),
                   const SizedBox(height: 24),
                   Text(
                     'No tasks yet',
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface.withOpacity(0.6),
-                      letterSpacing: -0.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.black,
                       height: 1.1,
                     ),
                   ),
@@ -55,7 +51,7 @@ class TodosScreen extends ConsumerWidget {
                   Text(
                     'Tap + to create one',
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.38),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                       height: 1.47,
                     ),
                   ),
@@ -74,10 +70,7 @@ class TodosScreen extends ConsumerWidget {
                 thickness: 0.5,
                 color: theme.colorScheme.outlineVariant,
               ),
-              itemBuilder: (context, index) {
-                final todo = todos[index];
-                return _TodoItem(todo: todo);
-              },
+              itemBuilder: (context, index) => _TodoItem(todo: todos[index]),
             ),
           );
         },
@@ -86,16 +79,9 @@ class TodosScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 48,
-                color: theme.colorScheme.error,
-              ),
+              Icon(TablerIcons.alertCircle, size: 48, color: AppColors.black),
               const SizedBox(height: 16),
-              Text(
-                'Failed to load todos',
-                style: theme.textTheme.titleMedium,
-              ),
+              Text('Failed to load todos', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(
                 error.toString(),
@@ -105,8 +91,9 @@ class TodosScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              FilledButton.tonal(
+              AppButton(
                 onPressed: () => ref.invalidate(todosListProvider),
+                isSecondary: true,
                 child: const Text('Retry'),
               ),
             ],
@@ -120,7 +107,7 @@ class TodosScreen extends ConsumerWidget {
         description: 'Tap here to create a new task.',
         child: FloatingActionButton(
           onPressed: () => _showCreateDialog(context, ref),
-          child: const Icon(Icons.add),
+          child: const Icon(TablerIcons.plus),
         ),
       ),
     );
@@ -153,10 +140,7 @@ class TodosScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-            ),
+            child: const Text('Cancel'),
           ),
           AppButton(
             onPressed: () {
@@ -168,9 +152,7 @@ class TodosScreen extends ConsumerWidget {
             child: const Text('Add'),
           ),
         ],
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.mediumRadius,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.mediumRadius),
       ),
     ).then((title) {
       if (title != null && title.isNotEmpty) {
@@ -200,9 +182,7 @@ class _TodoItem extends ConsumerWidget {
       onToggle: (_) {
         ref.read(todosListProvider.notifier).toggleTodo(todo);
         toastification.show(
-          title: Text(
-            todo.completed ? 'Todo uncompleted' : 'Todo completed',
-          ),
+          title: Text(todo.completed ? 'Todo uncompleted' : 'Todo completed'),
           type: todo.completed
               ? ToastificationType.info
               : ToastificationType.success,
@@ -226,9 +206,7 @@ class _TodoItem extends ConsumerWidget {
                 child: const Text('Delete'),
               ),
             ],
-            shape: RoundedRectangleBorder(
-              borderRadius: AppRadii.mediumRadius,
-            ),
+            shape: RoundedRectangleBorder(borderRadius: AppRadii.mediumRadius),
           ),
         );
       },

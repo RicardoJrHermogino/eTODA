@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/core/widgets/tour_item.dart';
 import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:mobile/shared/widgets/app_card.dart';
 import 'package:mobile/shared/widgets/section_header.dart';
 import 'package:mobile/shared/widgets/settings_group.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -13,6 +15,9 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final theme = Theme.of(context);
+    final initial = (user?.name.isNotEmpty == true)
+        ? user!.name[0].toUpperCase()
+        : '?';
 
     return Scaffold(
       appBar: AppBar(
@@ -25,63 +30,73 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
         children: [
-          // Avatar + name header
           TourItem(
             tabIndex: 2,
             order: 1,
             title: 'Profile Picture',
             description:
-                'Your avatar is generated from your name initial. '
-                'Tap to customize in a future update.',
+                'Your avatar is generated from your name initial. Tap to customize in a future update.',
             child: AppCard(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Column(
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+              padding: const EdgeInsets.all(AppSpacing.s18),
+              child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    backgroundImage: user?.image != null
-                        ? NetworkImage(user!.image!)
-                        : null,
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.black,
+                      borderRadius: AppRadii.avatarRadius,
+                      image: user?.image != null
+                          ? DecorationImage(
+                              image: NetworkImage(user!.image!),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
                     child: user?.image == null
-                        ? Text(
-                            (user?.name.isNotEmpty == true)
-                                ? user!.name[0].toUpperCase()
-                                : '?',
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer,
+                        ? Center(
+                            child: Text(
+                              initial,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: AppColors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           )
                         : null,
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    user?.name ?? 'Unknown',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface.withOpacity(0.9),
-                      letterSpacing: -0.5,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    user?.email ?? '',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.6),
-                      height: 1.47,
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Unknown',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.black,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(
+                          user?.email ?? '',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppColors.muted,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-
-          // Account details section
+          const SizedBox(height: AppSpacing.s16),
           TourItem(
             tabIndex: 2,
             order: 2,
@@ -92,74 +107,41 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 const SectionHeader(title: 'Account Information'),
                 SettingsGroup(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s20,
+                    vertical: AppSpacing.s8,
+                  ),
                   children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.badge_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: const Text('User ID'),
-                  subtitle: Text(
-                    user?.id ?? '—',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFamily: 'monospace',
-                      color: theme.colorScheme.onSurfaceVariant,
+                    _ProfileTile(
+                      icon: TablerIcons.idBadge,
+                      title: 'User ID',
+                      subtitle: user?.id ?? '--',
+                      monospace: true,
                     ),
-                  ),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.email_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: const Text('Email'),
-                  subtitle: Text(user?.email ?? '—'),
-                  trailing: user?.emailVerified == true
-                      ? Chip(
-                          label: const Text('Verified'),
-                          avatar: Icon(
-                            Icons.check_circle,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          backgroundColor:
-                              theme.colorScheme.primaryContainer,
-                          side: BorderSide.none,
-                          labelStyle: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                          ),
-                        )
-                      : Chip(
-                          label: const Text('Unverified'),
-                          backgroundColor:
-                              theme.colorScheme.errorContainer,
-                          side: BorderSide.none,
-                          labelStyle: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onErrorContainer,
-                          ),
-                        ),
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.calendar_today_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: const Text('Member Since'),
-                  subtitle: Text(
-                    user?.createdAt != null
-                        ? _formatDate(user!.createdAt!)
-                        : '—',
-                  ),
-                ),
-                if (user?.updatedAt != null)
-                  ListTile(
-                    leading: Icon(
-                      Icons.update_outlined,
-                      color: theme.colorScheme.primary,
+                    _ProfileTile(
+                      icon: TablerIcons.mail,
+                      title: 'Email',
+                      subtitle: user?.email ?? '--',
+                      trailing: _StatusBadge(
+                        label: user?.emailVerified == true
+                            ? 'Verified'
+                            : 'Unverified',
+                        active: user?.emailVerified == true,
+                      ),
                     ),
-                    title: const Text('Last Updated'),
-                    subtitle: Text(_formatDate(user!.updatedAt!)),
-                  ),
+                    _ProfileTile(
+                      icon: TablerIcons.calendar,
+                      title: 'Member Since',
+                      subtitle: user?.createdAt != null
+                          ? _formatDate(user!.createdAt!)
+                          : '--',
+                    ),
+                    if (user?.updatedAt != null)
+                      _ProfileTile(
+                        icon: TablerIcons.refresh,
+                        title: 'Last Updated',
+                        subtitle: _formatDate(user!.updatedAt!),
+                      ),
                   ],
                 ),
               ],
@@ -172,5 +154,84 @@ class ProfileScreen extends ConsumerWidget {
 
   String _formatDate(DateTime date) {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+}
+
+class _ProfileTile extends StatelessWidget {
+  const _ProfileTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+    this.monospace = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final bool monospace;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s4,
+      ),
+      leading: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: AppColors.offWhite,
+          borderRadius: AppRadii.iconRadius,
+        ),
+        child: Icon(icon, size: 18, color: AppColors.tertiary),
+      ),
+      title: Text(
+        title,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: AppColors.black,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: AppColors.muted,
+          fontFamily: monospace ? 'monospace' : null,
+        ),
+      ),
+      trailing: trailing,
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label, required this.active});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: active ? AppColors.black : AppColors.offWhite,
+        border: active ? null : Border.all(color: AppColors.fieldBorder),
+        borderRadius: AppRadii.pillRadius,
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: active ? AppColors.white : AppColors.muted,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 }

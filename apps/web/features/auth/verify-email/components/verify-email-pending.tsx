@@ -30,8 +30,8 @@ export function VerifyEmailPending({ className, ...props }: React.ComponentProps
 					</div>
 
 					<FieldDescription className="text-center">
-						You must verify your email before you can access your dashboard. The link expires after a
-						short time.
+						You must verify your email before you can access your dashboard. The link expires after
+						a short time.
 					</FieldDescription>
 
 					{isSuccess && (
@@ -63,10 +63,7 @@ export function VerifyEmailPending({ className, ...props }: React.ComponentProps
 
 					<FieldDescription className="text-center">
 						Already verified?{" "}
-						<Link
-							className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}
-							href="/login"
-						>
+						<Link className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")} href="/login">
 							Sign in
 						</Link>
 					</FieldDescription>

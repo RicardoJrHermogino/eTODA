@@ -7,10 +7,13 @@ import 'package:mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:mobile/features/home/presentation/providers/tour_provider.dart';
 import 'package:mobile/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:mobile/core/theme/theme_provider.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/services/storage/tour_storage_service.dart';
 import 'package:mobile/shared/widgets/app_card.dart';
+import 'package:mobile/shared/widgets/app_button.dart';
 import 'package:mobile/shared/widgets/section_header.dart';
 import 'package:mobile/shared/widgets/settings_group.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class SettingsTab extends ConsumerWidget {
   const SettingsTab({super.key});
@@ -20,12 +23,14 @@ class SettingsTab extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final themeMode = ref.watch(themeModeProvider);
     final theme = Theme.of(context);
+    final initial = (user?.name.isNotEmpty == true)
+        ? user!.name[0].toUpperCase()
+        : '?';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        padding: const EdgeInsets.only(top: AppSpacing.s8),
         children: [
           // User info section
           TourItem(
@@ -34,19 +39,24 @@ class SettingsTab extends ConsumerWidget {
             title: 'Your Profile',
             description: 'View your account details at a glance.',
             child: AppCard(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(24),
+              margin: const EdgeInsets.all(AppSpacing.s20),
+              padding: const EdgeInsets.all(AppSpacing.s18),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Text(
-                      (user?.name.isNotEmpty == true)
-                          ? user!.name[0].toUpperCase()
-                          : '?',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.black,
+                      borderRadius: AppRadii.avatarRadius,
+                    ),
+                    child: Center(
+                      child: Text(
+                        initial,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -58,8 +68,8 @@ class SettingsTab extends ConsumerWidget {
                         Text(
                           user?.name ?? 'Unknown',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.5,
+                            color: AppColors.black,
+                            fontWeight: FontWeight.w700,
                             height: 1.1,
                           ),
                         ),
@@ -67,7 +77,7 @@ class SettingsTab extends ConsumerWidget {
                         Text(
                           user?.email ?? '',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            color: AppColors.muted,
                           ),
                         ),
                       ],
@@ -91,6 +101,10 @@ class SettingsTab extends ConsumerWidget {
               children: [
                 const SectionHeader(title: 'Appearance'),
                 SettingsGroup(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s20,
+                    vertical: AppSpacing.s8,
+                  ),
                   children: [
                     RadioGroup<ThemeMode>(
                       groupValue: themeMode,
@@ -136,12 +150,13 @@ class SettingsTab extends ConsumerWidget {
                 title: 'Replay Tour',
                 description: 'Tap here anytime to replay this feature tour.',
                 child: ListTile(
-                  leading: const Icon(Icons.tour_outlined),
+                  leading: const Icon(TablerIcons.route),
                   title: const Text('Take a Tour'),
                   subtitle: const Text('Replay the feature tour'),
-                  trailing: Icon(
-                    Icons.chevron_right,
-                    color: theme.colorScheme.onSurface.withOpacity(0.3),
+                  trailing: const Icon(
+                    TablerIcons.chevronRight,
+                    color: AppColors.tertiary,
+                    size: 18,
                   ),
                   onTap: () {
                     final userId = ref.read(currentUserProvider)?.id;
@@ -153,12 +168,13 @@ class SettingsTab extends ConsumerWidget {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.replay_outlined),
+                leading: const Icon(TablerIcons.refresh),
                 title: const Text('Reset Onboarding'),
                 subtitle: const Text('Show onboarding screens again'),
-                trailing: Icon(
-                  Icons.chevron_right,
-                  color: theme.colorScheme.onSurface.withOpacity(0.3),
+                trailing: const Icon(
+                  TablerIcons.chevronRight,
+                  color: AppColors.tertiary,
+                  size: 18,
                 ),
                 onTap: () async {
                   await ref
@@ -183,27 +199,26 @@ class SettingsTab extends ConsumerWidget {
                 },
               ),
               ListTile(
-                leading: Icon(
-                  Icons.logout,
-                  color: theme.colorScheme.error,
-                ),
+                leading: const Icon(TablerIcons.logout, color: AppColors.black),
                 title: Text(
                   'Sign Out',
-                  style: TextStyle(color: theme.colorScheme.error),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.black,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onTap: () async {
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
                       title: const Text('Sign Out'),
-                      content:
-                          const Text('Are you sure you want to sign out?'),
+                      content: const Text('Are you sure you want to sign out?'),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(ctx).pop(false),
                           child: const Text('Cancel'),
                         ),
-                        FilledButton(
+                        AppButton(
                           onPressed: () => Navigator.of(ctx).pop(true),
                           child: const Text('Sign Out'),
                         ),

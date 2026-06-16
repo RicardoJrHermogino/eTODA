@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_styles.dart';
 
+enum AppCardVariant { white, black, surface }
+
 class AppCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry margin;
+  final AppCardVariant variant;
+  final BorderRadius? borderRadius;
 
   const AppCard({
     super.key,
@@ -13,6 +17,8 @@ class AppCard extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.onTap,
     this.margin = EdgeInsets.zero,
+    this.variant = AppCardVariant.white,
+    this.borderRadius,
   });
 
   @override
@@ -36,26 +42,43 @@ class _AppCardState extends State<AppCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isTappable = widget.onTap != null;
+    final radius =
+        widget.borderRadius ??
+        switch (widget.variant) {
+          AppCardVariant.surface => AppRadii.sectionRadius,
+          AppCardVariant.black || AppCardVariant.white => AppRadii.cardRadius,
+        };
+
+    final color = switch (widget.variant) {
+      AppCardVariant.white => AppColors.white,
+      AppCardVariant.black => AppColors.black,
+      AppCardVariant.surface => AppColors.offWhite,
+    };
+    final border = switch (widget.variant) {
+      AppCardVariant.white => Border.all(color: AppColors.lightGray),
+      AppCardVariant.black => Border.all(color: Colors.black),
+      AppCardVariant.surface => null,
+    };
+    final shadow = switch (widget.variant) {
+      AppCardVariant.white => AppShadows.whiteCard,
+      AppCardVariant.black => AppShadows.blackCard,
+      AppCardVariant.surface => <BoxShadow>[],
+    };
 
     Widget content = AnimatedContainer(
       duration: AppMotion.durationFast,
       curve: AppMotion.enterCurve,
       margin: widget.margin,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: AppRadii.mediumRadius,
-        boxShadow: _isPressed 
-            ? [] 
-            : [AppShadows.subtle(theme.colorScheme)], // Diffused shadow
+        color: color,
+        border: border,
+        borderRadius: radius,
+        boxShadow: _isPressed ? [] : shadow,
       ),
       child: ClipRRect(
-        borderRadius: AppRadii.mediumRadius,
-        child: Padding(
-          padding: widget.padding,
-          child: widget.child,
-        ),
+        borderRadius: radius,
+        child: Padding(padding: widget.padding, child: widget.child),
       ),
     );
 

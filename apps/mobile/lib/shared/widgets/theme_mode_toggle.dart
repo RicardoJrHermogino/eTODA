@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/core/theme/theme_provider.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 /// A simple switch widget for toggling between light and dark mode.
 ///
 /// When in system mode, the switch reflects the current effective theme.
 /// Toggling switches between light and dark mode (not system mode).
 class ThemeModeSwitch extends ConsumerWidget {
-  const ThemeModeSwitch({
-    super.key,
-    this.showLabel = false,
-  });
+  const ThemeModeSwitch({super.key, this.showLabel = false});
 
   /// Whether to show a label next to the switch.
   final bool showLabel;
@@ -25,30 +24,26 @@ class ThemeModeSwitch extends ConsumerWidget {
       children: [
         if (showLabel) ...[
           Icon(
-            Icons.light_mode,
+            TablerIcons.sun,
             size: 18,
-            color: !isDark
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+            color: !isDark ? AppColors.black : AppColors.muted,
           ),
           const SizedBox(width: 8),
         ],
         Switch.adaptive(
           value: isDark,
           onChanged: (value) {
-            ref.read(themeControllerProvider.notifier).setThemeMode(
-                  value ? ThemeMode.dark : ThemeMode.light,
-                );
+            ref
+                .read(themeControllerProvider.notifier)
+                .setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
           },
         ),
         if (showLabel) ...[
           const SizedBox(width: 8),
           Icon(
-            Icons.dark_mode,
+            TablerIcons.moon,
             size: 18,
-            color: isDark
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+            color: isDark ? AppColors.black : AppColors.muted,
           ),
         ],
       ],
@@ -70,11 +65,7 @@ class ThemeModeSwitch extends ConsumerWidget {
 /// - Light: light_mode
 /// - Dark: dark_mode
 class ThemeModeIconButton extends ConsumerWidget {
-  const ThemeModeIconButton({
-    super.key,
-    this.size,
-    this.showTooltip = true,
-  });
+  const ThemeModeIconButton({super.key, this.size, this.showTooltip = true});
 
   /// The size of the icon. Defaults to 24.0.
   final double? size;
@@ -92,13 +83,13 @@ class ThemeModeIconButton extends ConsumerWidget {
 
     switch (themeMode) {
       case ThemeMode.system:
-        icon = Icons.brightness_auto;
+        icon = TablerIcons.deviceDesktop;
         nextMode = ThemeMode.light;
       case ThemeMode.light:
-        icon = Icons.light_mode;
+        icon = TablerIcons.sun;
         nextMode = ThemeMode.dark;
       case ThemeMode.dark:
-        icon = Icons.dark_mode;
+        icon = TablerIcons.moon;
         nextMode = ThemeMode.system;
     }
 
@@ -144,17 +135,17 @@ class ThemeModeSegmentedButton extends ConsumerWidget {
       segments: [
         ButtonSegment<ThemeMode>(
           value: ThemeMode.system,
-          icon: showIcons ? const Icon(Icons.brightness_auto) : null,
+          icon: showIcons ? const Icon(TablerIcons.deviceDesktop) : null,
           label: showLabels ? const Text('System') : null,
         ),
         ButtonSegment<ThemeMode>(
           value: ThemeMode.light,
-          icon: showIcons ? const Icon(Icons.light_mode) : null,
+          icon: showIcons ? const Icon(TablerIcons.sun) : null,
           label: showLabels ? const Text('Light') : null,
         ),
         ButtonSegment<ThemeMode>(
           value: ThemeMode.dark,
-          icon: showIcons ? const Icon(Icons.dark_mode) : null,
+          icon: showIcons ? const Icon(TablerIcons.moon) : null,
           label: showLabels ? const Text('Dark') : null,
         ),
       ],
@@ -179,14 +170,14 @@ class ThemeModeDropdown extends ConsumerWidget {
     return DropdownButton<ThemeMode>(
       value: themeMode,
       underline: const SizedBox.shrink(),
-      icon: const Icon(Icons.arrow_drop_down),
+      icon: const Icon(TablerIcons.caretDown),
       items: const [
         DropdownMenuItem(
           value: ThemeMode.system,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.brightness_auto, size: 20),
+              Icon(TablerIcons.deviceDesktop, size: 20),
               SizedBox(width: 8),
               Text('System'),
             ],
@@ -197,7 +188,7 @@ class ThemeModeDropdown extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.light_mode, size: 20),
+              Icon(TablerIcons.sun, size: 20),
               SizedBox(width: 8),
               Text('Light'),
             ],
@@ -208,7 +199,7 @@ class ThemeModeDropdown extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.dark_mode, size: 20),
+              Icon(TablerIcons.moon, size: 20),
               SizedBox(width: 8),
               Text('Dark'),
             ],
@@ -228,10 +219,7 @@ class ThemeModeDropdown extends ConsumerWidget {
 ///
 /// Displays as a single icon that opens a menu with all theme options.
 class ThemeModePopupMenu extends ConsumerWidget {
-  const ThemeModePopupMenu({
-    super.key,
-    this.icon,
-  });
+  const ThemeModePopupMenu({super.key, this.icon});
 
   /// Custom icon for the popup button. Defaults to the current mode icon.
   final Widget? icon;
@@ -241,10 +229,9 @@ class ThemeModePopupMenu extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     final IconData currentIcon = switch (themeMode) {
-      ThemeMode.system => Icons.brightness_auto,
-      ThemeMode.light => Icons.light_mode,
-      ThemeMode.dark => Icons.dark_mode,
-      _ => Icons.brightness_auto,
+      ThemeMode.system => TablerIcons.deviceDesktop,
+      ThemeMode.light => TablerIcons.sun,
+      ThemeMode.dark => TablerIcons.moon,
     };
 
     return PopupMenuButton<ThemeMode>(
@@ -258,7 +245,7 @@ class ThemeModePopupMenu extends ConsumerWidget {
         const PopupMenuItem(
           value: ThemeMode.system,
           child: ListTile(
-            leading: Icon(Icons.brightness_auto),
+            leading: Icon(TablerIcons.deviceDesktop),
             title: Text('System'),
             contentPadding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
@@ -267,7 +254,7 @@ class ThemeModePopupMenu extends ConsumerWidget {
         const PopupMenuItem(
           value: ThemeMode.light,
           child: ListTile(
-            leading: Icon(Icons.light_mode),
+            leading: Icon(TablerIcons.sun),
             title: Text('Light'),
             contentPadding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
@@ -276,7 +263,7 @@ class ThemeModePopupMenu extends ConsumerWidget {
         const PopupMenuItem(
           value: ThemeMode.dark,
           child: ListTile(
-            leading: Icon(Icons.dark_mode),
+            leading: Icon(TablerIcons.moon),
             title: Text('Dark'),
             contentPadding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
@@ -299,20 +286,16 @@ class ThemeModeListTile extends ConsumerWidget {
     final displayName = ref.watch(themeModeDisplayNameProvider);
 
     final IconData icon = switch (themeMode) {
-      ThemeMode.system => Icons.brightness_auto,
-      ThemeMode.light => Icons.light_mode,
-      ThemeMode.dark => Icons.dark_mode,
-      _ => Icons.brightness_auto,
+      ThemeMode.system => TablerIcons.deviceDesktop,
+      ThemeMode.light => TablerIcons.sun,
+      ThemeMode.dark => TablerIcons.moon,
     };
 
     return ListTile(
       leading: Icon(icon),
       title: const Text('Theme Mode'),
       subtitle: Text(displayName),
-      trailing: Icon(
-        Icons.chevron_right,
-        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
-      ),
+      trailing: Icon(TablerIcons.chevronRight, color: AppColors.tertiary),
       onTap: () => _showThemeModeSheet(context, ref, themeMode),
     );
   }
@@ -343,7 +326,7 @@ class ThemeModeListTile extends ConsumerWidget {
                 ThemeMode.system,
                 'System',
                 'Follow device settings',
-                Icons.brightness_auto,
+                TablerIcons.deviceDesktop,
                 currentMode == ThemeMode.system,
               ),
               _buildOption(
@@ -352,7 +335,7 @@ class ThemeModeListTile extends ConsumerWidget {
                 ThemeMode.light,
                 'Light',
                 'Always use light theme',
-                Icons.light_mode,
+                TablerIcons.sun,
                 currentMode == ThemeMode.light,
               ),
               _buildOption(
@@ -361,7 +344,7 @@ class ThemeModeListTile extends ConsumerWidget {
                 ThemeMode.dark,
                 'Dark',
                 'Always use dark theme',
-                Icons.dark_mode,
+                TablerIcons.moon,
                 currentMode == ThemeMode.dark,
               ),
               const SizedBox(height: 8),
@@ -381,12 +364,10 @@ class ThemeModeListTile extends ConsumerWidget {
     IconData icon,
     bool isSelected,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return ListTile(
       leading: Icon(
         icon,
-        color: isSelected ? colorScheme.primary : null,
+        color: isSelected ? AppColors.black : AppColors.tertiary,
       ),
       title: Text(
         title,
@@ -396,7 +377,7 @@ class ThemeModeListTile extends ConsumerWidget {
       ),
       subtitle: Text(subtitle),
       trailing: isSelected
-          ? Icon(Icons.check_circle, color: colorScheme.primary)
+          ? const Icon(TablerIcons.circleCheck, color: AppColors.black)
           : null,
       onTap: () {
         ref.read(themeControllerProvider.notifier).setThemeMode(mode);

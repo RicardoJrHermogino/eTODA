@@ -28,8 +28,10 @@ class AuthRepository {
     if (data is String && data.isNotEmpty) {
       // Dio didn't auto-decode — shouldn't happen with default settings
       // but guard against it.
-      developer.log('Auth response was a String, not decoded JSON: $data',
-          name: 'AuthRepository');
+      developer.log(
+        'Auth response was a String, not decoded JSON: $data',
+        name: 'AuthRepository',
+      );
     }
     return null;
   }
@@ -65,17 +67,28 @@ class AuthRepository {
     return null;
   }
 
-  /// Signs up with email, password, and name.
+  /// Signs up with email, password, and the eTODA public registration fields.
   ///
-  /// Better Auth `/sign-up/email` returns the same shape as sign-in.
-  Future<SessionModel?> signUp({
+  /// Email verification is required, so a successful sign-up does not issue a
+  /// session. The caller should send the user to the email verification prompt.
+  Future<void> signUp({
     required String email,
     required String password,
     required String name,
+    required String contactNumber,
+    required String role,
+    required bool privacyConsentAccepted,
   }) async {
     final response = await _dio.post(
       ApiConstants.signUp,
-      data: {'email': email, 'password': password, 'name': name},
+      data: {
+        'email': email,
+        'password': password,
+        'name': name,
+        'contactNumber': contactNumber,
+        'role': role,
+        'privacyConsentAccepted': privacyConsentAccepted,
+      },
     );
 
     developer.log(
@@ -84,14 +97,22 @@ class AuthRepository {
       'data=${response.data}',
       name: 'AuthRepository',
     );
+  }
 
-    final body = _parseJsonBody(response);
-    if (response.statusCode == 200 && body != null) {
-      final session = SessionModel.fromAuthResponse(body);
-      await _storage.setSessionToken(session.session.token);
-      return session;
-    }
-    return null;
+  /// Requests another verification email for an unverified account.
+  Future<void> sendVerificationEmail({required String email}) async {
+    await _dio.post(
+      ApiConstants.sendVerificationEmail,
+      data: {'email': email, 'callbackURL': ApiConstants.loginVerifiedCallback},
+    );
+  }
+
+  /// Requests a password reset email.
+  Future<void> requestPasswordReset({required String email}) async {
+    await _dio.post(
+      ApiConstants.requestPasswordReset,
+      data: {'email': email, 'redirectTo': ApiConstants.resetPasswordCallback},
+    );
   }
 
   /// Signs out and clears stored credentials.

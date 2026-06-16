@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useForm } from "@tanstack/react-form"
@@ -52,9 +51,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 	const showUnverifiedHelp = isError && isUnverifiedError(error)
 
 	return (
-		<div className={cn("flex flex-col gap-6", className)} {...props}>
+		<div className={cn("mx-auto flex w-full max-w-md flex-col gap-6", className)} {...props}>
 			<Card className="overflow-hidden p-0">
-				<CardContent className="grid p-0 md:grid-cols-2">
+				<CardContent className="p-0">
 					<form
 						className="p-6 md:p-8"
 						onSubmit={e => {
@@ -193,14 +192,6 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 							</FieldDescription>
 						</FieldGroup>
 					</form>
-					<div className="bg-muted relative hidden md:block">
-						<Image
-							src="/placeholder.svg"
-							alt="Image"
-							fill
-							className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
-						/>
-					</div>
 				</CardContent>
 			</Card>
 			<TermsPrivacyNote />

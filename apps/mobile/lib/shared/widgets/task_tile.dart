@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_styles.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class TaskTile extends StatelessWidget {
   final Key tileKey;
@@ -29,11 +30,8 @@ class TaskTile extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppSpacing.s24),
-        color: theme.colorScheme.primary,
-        child: Icon(
-          Icons.delete_outline,
-          color: theme.colorScheme.onPrimary,
-        ),
+        color: AppColors.black,
+        child: const Icon(TablerIcons.trash, color: AppColors.white),
       ),
       confirmDismiss: (_) => confirmDismiss(),
       onDismissed: (_) => onDismissed(),
@@ -45,25 +43,40 @@ class TaskTile extends StatelessWidget {
           offset: isCompleted ? const Offset(0.01, 0) : Offset.zero,
           duration: AppMotion.durationFast,
           curve: AppMotion.enterCurve,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24, vertical: AppSpacing.s8),
-            leading: Checkbox(
-              value: isCompleted,
-              onChanged: onToggle,
-              activeColor: theme.colorScheme.primary,
-              shape: RoundedRectangleBorder(borderRadius: AppRadii.smallRadius),
+          child: Container(
+            margin: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s20,
+              vertical: AppSpacing.s4,
             ),
-            title: AnimatedDefaultTextStyle(
-              duration: AppMotion.durationFast,
-              style: theme.textTheme.bodyLarge!.copyWith(
-                decoration: isCompleted ? TextDecoration.lineThrough : null,
-                color: isCompleted
-                    ? theme.colorScheme.onSurface.withOpacity(0.38)
-                    : theme.colorScheme.onSurface.withOpacity(0.9),
-                fontWeight: isCompleted ? FontWeight.w400 : FontWeight.w500,
-                height: 1.47,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              border: Border.all(color: AppColors.lightGray),
+              borderRadius: AppRadii.statRadius,
+              boxShadow: AppShadows.whiteCard,
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s4,
               ),
-              child: Text(title),
+              leading: Checkbox(
+                value: isCompleted,
+                onChanged: onToggle,
+                activeColor: AppColors.black,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadii.iconRadius,
+                ),
+              ),
+              title: AnimatedDefaultTextStyle(
+                duration: AppMotion.durationFast,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  decoration: isCompleted ? TextDecoration.lineThrough : null,
+                  color: isCompleted ? AppColors.muted : AppColors.black,
+                  fontWeight: isCompleted ? FontWeight.w400 : FontWeight.w600,
+                  height: 1.47,
+                ),
+                child: Text(title),
+              ),
             ),
           ),
         ),

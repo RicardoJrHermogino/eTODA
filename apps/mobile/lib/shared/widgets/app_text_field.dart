@@ -59,79 +59,95 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
-    Color dividerColor = theme.colorScheme.outlineVariant;
-    double dividerHeight = 0.5;
-    
+
+    Color borderColor = AppColors.fieldBorder;
+
     if (_errorText != null) {
-      dividerColor = theme.colorScheme.error;
-      dividerHeight = 2.0;
+      borderColor = theme.colorScheme.error;
     } else if (_isFocused) {
-      dividerColor = theme.colorScheme.primary;
-      dividerHeight = 2.0;
+      borderColor = AppColors.accentBlue;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextFormField(
-          controller: widget.controller,
-          focusNode: _focusNode,
-          autofocus: widget.autofocus,
-          obscureText: widget.obscureText,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          autofillHints: widget.autofillHints,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurface.withOpacity(0.9),
-          ),
-          decoration: InputDecoration(
-            labelText: widget.labelText,
-            hintText: widget.hintText,
-            prefixIcon: widget.prefixIcon != null ? IconTheme(
-              data: IconThemeData(
-                color: _isFocused ? theme.colorScheme.primary : theme.colorScheme.onSurface.withOpacity(0.6),
-              ),
-              child: widget.prefixIcon!,
-            ) : null,
-            suffixIcon: widget.suffixIcon,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            errorBorder: InputBorder.none,
-            focusedErrorBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            floatingLabelStyle: theme.textTheme.labelMedium?.copyWith(
-              color: _errorText != null ? theme.colorScheme.error : theme.colorScheme.primary,
-            ),
-            labelStyle: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface.withOpacity(0.6),
-            ),
-            errorStyle: const TextStyle(height: 0, fontSize: 0),
-          ),
-          validator: (value) {
-            String? error;
-            if (widget.validator != null) {
-              error = widget.validator!(value);
-            }
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _errorText != error) {
-                setState(() => _errorText = error);
-              }
-            });
-            return error;
-          },
-          onFieldSubmitted: widget.onFieldSubmitted,
-        ),
         AnimatedContainer(
           duration: AppMotion.durationFast,
           curve: AppMotion.enterCurve,
-          height: dividerHeight,
-          width: double.infinity,
           decoration: BoxDecoration(
-            color: dividerColor,
-            borderRadius: BorderRadius.circular(dividerHeight / 2),
+            color: AppColors.offWhite,
+            borderRadius: AppRadii.inputRadius,
+            border: Border.all(color: borderColor),
+          ),
+          child: TextFormField(
+            controller: widget.controller,
+            focusNode: _focusNode,
+            autofocus: widget.autofocus,
+            obscureText: widget.obscureText,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            autofillHints: widget.autofillHints,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.black,
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+            ),
+            cursorColor: AppColors.accentBlue,
+            decoration: InputDecoration(
+              labelText: widget.labelText,
+              hintText: widget.hintText,
+              prefixIcon: widget.prefixIcon != null
+                  ? IconTheme(
+                      data: IconThemeData(
+                        size: 18,
+                        color: _isFocused
+                            ? AppColors.accentBlue
+                            : AppColors.tertiary,
+                      ),
+                      child: widget.prefixIcon!,
+                    )
+                  : null,
+              suffixIcon: widget.suffixIcon,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 10,
+              ),
+              floatingLabelStyle: theme.textTheme.labelSmall?.copyWith(
+                color: _errorText != null
+                    ? theme.colorScheme.error
+                    : AppColors.accentBlue,
+                fontWeight: FontWeight.w500,
+              ),
+              labelStyle: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+              ),
+              hintStyle: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+                fontSize: 13,
+              ),
+              errorStyle: const TextStyle(height: 0, fontSize: 0),
+            ),
+            validator: (value) {
+              String? error;
+              if (widget.validator != null) {
+                error = widget.validator!(value);
+              }
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _errorText != error) {
+                  setState(() => _errorText = error);
+                }
+              });
+              return error;
+            },
+            onFieldSubmitted: widget.onFieldSubmitted,
           ),
         ),
         AnimatedOpacity(

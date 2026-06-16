@@ -1,8 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:introduction_screen/introduction_screen.dart';
+import 'package:mobile/core/theme/app_styles.dart';
 import 'package:mobile/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
@@ -17,37 +18,34 @@ class OnboardingScreen extends ConsumerWidget {
       pages: [
         _buildPage(
           theme: theme,
-          icon: CupertinoIcons.rocket_fill,
-          gradientColors: [colorScheme.primary, colorScheme.tertiary],
-          title: 'Welcome to Turbo',
+          icon: TablerIcons.mapPin,
+          title: 'Welcome to eTODA',
           body:
-              'Your all-in-one productivity companion.\n'
-              'Manage tasks, stay organized, and get things done.',
+              'Book TODA rides, manage trips,\n'
+              'and keep daily operations moving.',
         ),
         _buildPage(
           theme: theme,
-          icon: CupertinoIcons.checkmark_seal_fill,
-          gradientColors: [colorScheme.tertiary, colorScheme.secondary],
-          title: 'Stay Organized',
+          icon: TablerIcons.route,
+          title: 'Fair Queue Dispatch',
           body:
-              'Create, track, and complete todos across\n'
-              'all your devices — seamlessly synced.',
+              'Drivers see their turn clearly\n'
+              'and passengers get accountable rides.',
         ),
         _buildPage(
           theme: theme,
-          icon: CupertinoIcons.person_2_fill,
-          gradientColors: [colorScheme.secondary, colorScheme.primary],
-          title: 'Secure & Personal',
+          icon: TablerIcons.shield,
+          title: 'Built for TODAs',
           body:
-              'Sign in to keep your data safe and access\n'
-              'it anywhere, anytime.',
+              'Passengers, drivers, and officers\n'
+              'share one secure LGU-ready system.',
         ),
       ],
       showSkipButton: true,
       skip: Text(
         'Skip',
         style: TextStyle(
-          color: colorScheme.onSurface.withOpacity(0.6),
+          color: colorScheme.onSurface.withValues(alpha: 0.6),
           fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
         ),
@@ -55,20 +53,23 @@ class OnboardingScreen extends ConsumerWidget {
       next: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer,
-          shape: BoxShape.circle,
+          color: AppColors.white,
+          border: Border.all(color: AppColors.fieldBorder),
+          borderRadius: AppRadii.buttonRadius,
+          boxShadow: AppShadows.whiteCard,
         ),
-        child: Icon(
-          CupertinoIcons.arrow_right,
-          color: colorScheme.onPrimaryContainer,
-          size: 20,
+        child: const Icon(
+          TablerIcons.arrowRight,
+          color: AppColors.black,
+          size: 18,
         ),
       ),
       done: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: colorScheme.primary,
-          borderRadius: BorderRadius.circular(20),
+          color: AppColors.black,
+          borderRadius: AppRadii.buttonRadius,
+          boxShadow: AppShadows.blackButton,
         ),
         child: const Text(
           'Start',
@@ -86,16 +87,14 @@ class OnboardingScreen extends ConsumerWidget {
         ref.read(onboardingStateProvider.notifier).completeOnboarding();
       },
       dotsDecorator: DotsDecorator(
-        size: const Size.square(8.0),
-        activeSize: const Size(24.0, 8.0),
+        size: const Size.square(8),
+        activeSize: const Size(24, 8),
         activeColor: colorScheme.primary,
-        color: colorScheme.outlineVariant.withOpacity(0.5),
+        color: colorScheme.outlineVariant.withValues(alpha: 0.5),
         activeShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         spacing: const EdgeInsets.symmetric(horizontal: 4),
       ),
       isProgressTap: false,
@@ -108,20 +107,18 @@ class OnboardingScreen extends ConsumerWidget {
   PageViewModel _buildPage({
     required ThemeData theme,
     required IconData icon,
-    required List<Color> gradientColors,
     required String title,
     required String body,
   }) {
     return PageViewModel(
       titleWidget: Padding(
-        padding: const EdgeInsets.only(top: 48), // Generous spacing
+        padding: const EdgeInsets.only(top: 48),
         child: Text(
           title,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineLarge!.copyWith(
-            fontWeight: FontWeight.w600, // Semibold Apple style
-            color: theme.colorScheme.onSurface.withOpacity(0.9),
-            letterSpacing: -0.5,
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
             height: 1.1,
           ),
         ),
@@ -132,56 +129,43 @@ class OnboardingScreen extends ConsumerWidget {
           body,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge!.copyWith(
-            color: theme.colorScheme.onSurface.withOpacity(0.6),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             height: 1.47,
           ),
         ),
       ),
       image: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 64),
-            Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh.withOpacity(0.5),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 32,
-                        color: theme.colorScheme.onPrimary,
-                      ),
-                    ),
-                  ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: Container(
+            width: 172,
+            height: 172,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              border: Border.all(color: AppColors.lightGray),
+              borderRadius: AppRadii.cardRadius,
+              boxShadow: AppShadows.whiteCard,
+            ),
+            child: Center(
+              child: Container(
+                width: 116,
+                height: 116,
+                decoration: BoxDecoration(
+                  color: AppColors.black,
+                  borderRadius: AppRadii.floatingCardRadius,
+                ),
+                child: Center(
+                  child: Icon(icon, size: 42, color: AppColors.white),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
-      decoration: PageDecoration(
+      decoration: const PageDecoration(
         imagePadding: EdgeInsets.zero,
-        bodyPadding: const EdgeInsets.symmetric(horizontal: 8),
-        titlePadding: const EdgeInsets.only(bottom: 0),
+        bodyPadding: EdgeInsets.symmetric(horizontal: 8),
+        titlePadding: EdgeInsets.only(bottom: 0),
         bodyAlignment: Alignment.center,
         imageAlignment: Alignment.center,
       ),

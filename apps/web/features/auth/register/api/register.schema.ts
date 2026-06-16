@@ -1,8 +1,4 @@
-import {
-	PUBLIC_SIGNUP_ROLE_NAMES,
-	RegisterInputSchema,
-	type RegisterInput,
-} from "@repo/contracts"
+import { PUBLIC_SIGNUP_ROLE_NAMES, RegisterInputSchema, type RegisterInput } from "@repo/contracts"
 
 /**
  * Registration form schema.

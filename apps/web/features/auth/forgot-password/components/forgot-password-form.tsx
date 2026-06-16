@@ -5,7 +5,13 @@ import { useForm } from "@tanstack/react-form"
 
 import { Button, buttonVariants } from "@/core/components/ui/button"
 import { Card, CardContent } from "@/core/components/ui/card"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/core/components/ui/field"
+import {
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldGroup,
+	FieldLabel,
+} from "@/core/components/ui/field"
 import { Input } from "@/core/components/ui/input"
 import { cn } from "@/core/lib/utils"
 
@@ -13,8 +19,13 @@ import { useForgotPasswordMutation } from "../api/forgot-password.hooks"
 import { ForgotPasswordSchema } from "../api/forgot-password.schema"
 
 export function ForgotPasswordForm({ className, ...props }: React.ComponentProps<"div">) {
-	const { mutateAsync: requestReset, isPending, isError, isSuccess, error } =
-		useForgotPasswordMutation()
+	const {
+		mutateAsync: requestReset,
+		isPending,
+		isError,
+		isSuccess,
+		error,
+	} = useForgotPasswordMutation()
 
 	const form = useForm({
 		defaultValues: { email: "" },

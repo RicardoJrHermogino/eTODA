@@ -13,6 +13,16 @@ class ApiConstants {
   static String get signUp => '$versionedUrl/auth/sign-up/email';
   static String get signOut => '$versionedUrl/auth/sign-out';
   static String get getSession => '$versionedUrl/auth/get-session';
+  static String get sendVerificationEmail =>
+      '$versionedUrl/auth/send-verification-email';
+  static String get requestPasswordReset =>
+      '$versionedUrl/auth/request-password-reset';
+
+  // Browser-facing web app URL for email callbacks generated from mobile.
+  static String get appUrl => (dotenv.env['APP_URL'] ?? 'http://localhost:3001')
+      .replaceAll(RegExp(r'/$'), '');
+  static String get loginVerifiedCallback => '$appUrl/login?verified=true';
+  static String get resetPasswordCallback => '$appUrl/reset-password';
 
   // Todo endpoints (NestJS - oRPC)
   static String get todos => '$versionedUrl/example/todos';

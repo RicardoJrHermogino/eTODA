@@ -46,11 +46,11 @@ export interface LogoProps {
 }
 
 export function Logo({
-	text = "Turbo Template",
+	text = "eTODA",
 	href,
 	size = "lg",
 	variant = "link",
-	showIcon = true,
+	showIcon = false,
 	icon,
 	strokeWidth,
 	className,
@@ -65,7 +65,11 @@ export function Logo({
 	if (href) {
 		return (
 			<Link
-				className={cn(buttonVariants({ size, variant }), "text-foreground", className)}
+				className={cn(
+					buttonVariants({ size, variant }),
+					"text-foreground text-[13px] font-bold",
+					className
+				)}
 				href={href}
 			>
 				{content}
@@ -74,7 +78,11 @@ export function Logo({
 	}
 
 	return (
-		<Button size={size} variant={variant} className={cn("text-foreground", className)}>
+		<Button
+			size={size}
+			variant={variant}
+			className={cn("text-foreground text-[13px] font-bold", className)}
+		>
 			{content}
 		</Button>
 	)

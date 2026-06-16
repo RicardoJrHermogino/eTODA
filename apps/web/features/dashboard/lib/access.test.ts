@@ -21,7 +21,10 @@ describe("canAccess", () => {
 
 	it("allows exact permission matches", () => {
 		expect(
-			canAccess({ roles: [], permissions: ["booking:read"] }, { requiredPermission: "booking:read" })
+			canAccess(
+				{ roles: [], permissions: ["booking:read"] },
+				{ requiredPermission: "booking:read" }
+			)
 		).toBe(true)
 	})
 
