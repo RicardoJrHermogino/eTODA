@@ -3,16 +3,22 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const black = Color(0xFF111111);
+  static const black = Color(0xFF1A1A1A);
   static const white = Color(0xFFFFFFFF);
-  static const offWhite = Color(0xFFF5F5F5);
-  static const lightGray = Color(0xFFEBEBEB);
-  static const fieldBorder = Color(0xFFE5E5E5);
-  static const progressTrack = Color(0xFFF0F0F0);
-  static const muted = Color(0xFF999999);
-  static const tertiary = Color(0xFF555555);
-  static const accentBlue = Color(0xFF185FA5);
-  static const accentBlueShadow = Color(0xFF0C447C);
+  static const offWhite = Color(0xFFF8F7F2);
+  static const lightGray = Color(0xFFE9E8E2);
+  static const fieldBorder = Color(0xFFE0DED7);
+  static const fieldFill = Color(0xFFF7F7F7);
+  static const progressTrack = Color(0xFFF0EEE8);
+  static const muted = Color(0xFF918F88);
+  static const tertiary = Color(0xFF5F5D56);
+  static const accentYellow = Color(0xFFF6C62D);
+  static const accentYellowInk = Color(0xFF6F5600);
+  static const accentYellowShadow = Color(0xFFC28D00);
+
+  // Backwards-compatible aliases for older widgets and stored theme names.
+  static const accentBlue = accentYellow;
+  static const accentBlueShadow = accentYellowShadow;
 }
 
 class AppSpacing {
@@ -33,16 +39,16 @@ class AppSpacing {
 
 class AppRadii {
   AppRadii._();
+  static const double circle = 999.0;
   static const double icon = 10.0;
   static const double avatar = 11.0;
-  static const double input = 12.0;
-  static const double button = 13.0;
+  static const double input = circle;
+  static const double button = circle;
   static const double tabContainer = 14.0;
   static const double stat = 16.0;
   static const double floatingCard = 18.0;
   static const double card = 20.0;
   static const double section = 24.0;
-  static const double circle = 999.0;
 
   static final BorderRadius iconRadius = BorderRadius.circular(icon);
   static final BorderRadius avatarRadius = BorderRadius.circular(avatar);
@@ -99,14 +105,17 @@ class AppShadows {
     BoxShadow(offset: Offset(0, 3), blurRadius: 10, color: Color(0x33000000)),
   ];
 
-  static const blueButton = [
+  static const yellowButton = [
     BoxShadow(
       offset: Offset(0, 1),
       blurRadius: 0,
-      color: AppColors.accentBlueShadow,
+      color: AppColors.accentYellowShadow,
     ),
-    BoxShadow(offset: Offset(0, 3), blurRadius: 10, color: Color(0x4D185FA5)),
+    BoxShadow(offset: Offset(0, 3), blurRadius: 10, color: Color(0x4DF6C62D)),
   ];
+
+  // Backwards-compatible alias for older button variants.
+  static const blueButton = yellowButton;
 
   static List<BoxShadow> subtle(ColorScheme colorScheme) => whiteCard;
 }

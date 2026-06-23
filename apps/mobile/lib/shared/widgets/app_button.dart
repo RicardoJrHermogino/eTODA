@@ -28,11 +28,12 @@ class AppButton extends StatelessWidget {
 
     final color = switch (effectiveVariant) {
       AppButtonVariant.primary => AppColors.black,
-      AppButtonVariant.action => AppColors.accentBlue,
+      AppButtonVariant.action => AppColors.accentYellow,
       AppButtonVariant.ghost => AppColors.white,
     };
     final onColor = switch (effectiveVariant) {
-      AppButtonVariant.primary || AppButtonVariant.action => AppColors.white,
+      AppButtonVariant.primary => AppColors.white,
+      AppButtonVariant.action => AppColors.black,
       AppButtonVariant.ghost => AppColors.tertiary,
     };
     final border = effectiveVariant == AppButtonVariant.ghost
@@ -40,7 +41,7 @@ class AppButton extends StatelessWidget {
         : null;
     final shadows = switch (effectiveVariant) {
       AppButtonVariant.primary => AppShadows.blackButton,
-      AppButtonVariant.action => AppShadows.blueButton,
+      AppButtonVariant.action => AppShadows.yellowButton,
       AppButtonVariant.ghost => <BoxShadow>[],
     };
 
@@ -54,7 +55,7 @@ class AppButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           border: border,
-          borderRadius: AppRadii.buttonRadius,
+          borderRadius: AppRadii.pillRadius,
           boxShadow: onPressed == null || isLoading ? [] : shadows,
         ),
         child: FilledButton(
@@ -64,7 +65,7 @@ class AppButton extends StatelessWidget {
             foregroundColor: onColor,
             disabledBackgroundColor: Colors.transparent,
             disabledForegroundColor: onColor.withValues(alpha: 0.5),
-            shape: RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+            shape: RoundedRectangleBorder(borderRadius: AppRadii.pillRadius),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
             elevation: 0,
             shadowColor: Colors.transparent,
@@ -110,7 +111,7 @@ class AppTextButton extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.tertiary,
         minimumSize: const Size(48, 48), // Accessibility minimum
-        shape: RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.pillRadius),
         textStyle: theme.textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w500,
         ),

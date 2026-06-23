@@ -59,13 +59,14 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final inputTheme = theme.inputDecorationTheme;
 
     Color borderColor = AppColors.fieldBorder;
 
     if (_errorText != null) {
       borderColor = theme.colorScheme.error;
     } else if (_isFocused) {
-      borderColor = AppColors.accentBlue;
+      borderColor = AppColors.accentYellow;
     }
 
     return Column(
@@ -76,8 +77,8 @@ class _AppTextFieldState extends State<AppTextField> {
           duration: AppMotion.durationFast,
           curve: AppMotion.enterCurve,
           decoration: BoxDecoration(
-            color: AppColors.offWhite,
-            borderRadius: AppRadii.inputRadius,
+            color: inputTheme.fillColor ?? AppColors.fieldFill,
+            borderRadius: AppRadii.pillRadius,
             border: Border.all(color: borderColor),
           ),
           child: TextFormField(
@@ -93,7 +94,7 @@ class _AppTextFieldState extends State<AppTextField> {
               fontSize: 13,
               fontWeight: FontWeight.w400,
             ),
-            cursorColor: AppColors.accentBlue,
+            cursorColor: AppColors.accentYellowInk,
             decoration: InputDecoration(
               labelText: widget.labelText,
               hintText: widget.hintText,
@@ -102,7 +103,7 @@ class _AppTextFieldState extends State<AppTextField> {
                       data: IconThemeData(
                         size: 18,
                         color: _isFocused
-                            ? AppColors.accentBlue
+                            ? AppColors.accentYellowInk
                             : AppColors.tertiary,
                       ),
                       child: widget.prefixIcon!,
@@ -115,13 +116,13 @@ class _AppTextFieldState extends State<AppTextField> {
               errorBorder: InputBorder.none,
               focusedErrorBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 13,
+                horizontal: AppSpacing.s16,
                 vertical: 10,
               ),
               floatingLabelStyle: theme.textTheme.labelSmall?.copyWith(
                 color: _errorText != null
                     ? theme.colorScheme.error
-                    : AppColors.accentBlue,
+                    : AppColors.accentYellowInk,
                 fontWeight: FontWeight.w500,
               ),
               labelStyle: theme.textTheme.bodySmall?.copyWith(

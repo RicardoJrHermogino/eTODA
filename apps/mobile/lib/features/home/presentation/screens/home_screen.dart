@@ -162,7 +162,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onTabChanged: (index) {
         ref.read(navigationControllerProvider.notifier).setTab(index);
       },
-      backgroundColor: AppColors.offWhite,
+      backgroundColor: AppColors.white,
       handleAndroidBackButtonPress: true,
       stateManagement: true,
       screenTransitionAnimation: const ScreenTransitionAnimation(

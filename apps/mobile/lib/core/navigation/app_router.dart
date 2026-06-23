@@ -44,7 +44,7 @@ GoRouter appRouter(Ref ref) {
   });
 
   final router = GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.onboarding,
     debugLogDiagnostics: true,
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
@@ -65,9 +65,9 @@ GoRouter appRouter(Ref ref) {
         return isOnOnboarding ? null : AppRoutes.onboarding;
       }
 
-      // 2. Done with onboarding but still on onboarding page → go to login
+      // 2. Keep onboarding directly accessible while its pages are being built.
       if (isOnOnboarding) {
-        return isAuthenticated ? AppRoutes.home : AppRoutes.login;
+        return null;
       }
 
       // 3. Not authenticated → force login (except register)

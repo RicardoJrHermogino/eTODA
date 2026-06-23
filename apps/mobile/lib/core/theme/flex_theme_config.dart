@@ -9,7 +9,7 @@ enum AppColorScheme { blue, green, purple, red, orange, indigo }
 ///
 /// The color-scheme parameter is retained for storage/backwards compatibility,
 /// but the visual system is intentionally fixed to black/white/gray with one
-/// blue accent.
+/// golden-yellow accent.
 class FlexThemeConfig {
   FlexThemeConfig._();
 
@@ -27,14 +27,16 @@ class FlexThemeConfig {
   }
 
   static ThemeData _buildTheme(Brightness brightness) {
+    final pillShape = RoundedRectangleBorder(borderRadius: AppRadii.pillRadius);
+
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.black,
-      onPrimary: AppColors.white,
-      secondary: AppColors.tertiary,
+      primary: AppColors.accentYellow,
+      onPrimary: AppColors.black,
+      secondary: AppColors.black,
       onSecondary: AppColors.white,
-      tertiary: AppColors.accentBlue,
-      onTertiary: AppColors.white,
+      tertiary: AppColors.accentYellow,
+      onTertiary: AppColors.black,
       error: Color(0xFFB42318),
       onError: AppColors.white,
       surface: AppColors.white,
@@ -53,8 +55,8 @@ class FlexThemeConfig {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.offWhite,
-      canvasColor: AppColors.offWhite,
+      scaffoldBackgroundColor: AppColors.white,
+      canvasColor: AppColors.white,
     );
 
     final jakarta = GoogleFonts.plusJakartaSansTextTheme(base.textTheme);
@@ -72,7 +74,7 @@ class FlexThemeConfig {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: AppColors.offWhite,
+        backgroundColor: AppColors.white,
         foregroundColor: AppColors.black,
         titleTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 14,
@@ -110,31 +112,73 @@ class FlexThemeConfig {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.offWhite,
+        fillColor: AppColors.fieldFill,
         border: OutlineInputBorder(
-          borderRadius: AppRadii.inputRadius,
+          borderRadius: AppRadii.pillRadius,
           borderSide: const BorderSide(color: AppColors.fieldBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadii.inputRadius,
+          borderRadius: AppRadii.pillRadius,
           borderSide: const BorderSide(color: AppColors.fieldBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadii.inputRadius,
-          borderSide: const BorderSide(color: AppColors.accentBlue),
+          borderRadius: AppRadii.pillRadius,
+          borderSide: const BorderSide(color: AppColors.accentYellow),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s14,
+        ),
+        isDense: true,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.black,
+          foregroundColor: AppColors.white,
+          disabledBackgroundColor: AppColors.black.withValues(alpha: 0.5),
+          disabledForegroundColor: AppColors.white.withValues(alpha: 0.62),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+          shape: pillShape,
+          elevation: 0,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.black,
+          foregroundColor: AppColors.white,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+          shape: pillShape,
+          elevation: 0,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.tertiary,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+          side: const BorderSide(color: AppColors.fieldBorder),
+          shape: pillShape,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.tertiary,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+          shape: pillShape,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accentBlue,
+        color: AppColors.accentYellow,
         linearTrackColor: AppColors.progressTrack,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.black,
-        foregroundColor: AppColors.white,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.accentYellow,
+        foregroundColor: AppColors.black,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.button)),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.pillRadius),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.offWhite,
@@ -150,25 +194,26 @@ class FlexThemeConfig {
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? AppColors.black : null,
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.accentYellow
+              : null,
         ),
-        checkColor: const WidgetStatePropertyAll(AppColors.white),
+        checkColor: const WidgetStatePropertyAll(AppColors.black),
         side: const BorderSide(color: AppColors.fieldBorder),
         shape: RoundedRectangleBorder(borderRadius: AppRadii.iconRadius),
       ),
       radioTheme: const RadioThemeData(
-        fillColor: WidgetStatePropertyAll(AppColors.black),
+        fillColor: WidgetStatePropertyAll(AppColors.accentYellow),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.white
+              ? AppColors.black
               : AppColors.tertiary,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.black
+              ? AppColors.accentYellow
               : AppColors.progressTrack,
         ),
       ),
