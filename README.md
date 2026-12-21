@@ -1,17 +1,17 @@
-# Quanby Turbo Template
+# eTODA
 
-A TypeScript-first monorepo template using **Turborepo** and **pnpm** for full-stack development.
+Digital TODA queue, hybrid dispatch, and ride-booking platform for poblacion tricycle associations — built on a **Turborepo** + **pnpm** monorepo.
 
 ## Tech Stack
 
 | Layer     | Technology                          |
 | --------- | ----------------------------------- |
 | Frontend  | Next.js 16, Tailwind CSS, shadcn/ui |
-| Backend   | NestJS                              |
-| Mobile    | Flutter                             |
+| Backend   | NestJS + oRPC                       |
+| Mobile    | Flutter (Riverpod + GoRouter)       |
 | Database  | Drizzle ORM + PostgreSQL            |
-| Auth      | Better Auth                         |
-| Contracts | Zod schemas + DTOs                  |
+| Auth      | Better Auth + RBAC                  |
+| Contracts | oRPC + Zod schemas                  |
 
 ## Quick Start
 
@@ -25,18 +25,23 @@ cp apps/web/.env.example apps/web/.env
 cp packages/db/.env.example packages/db/.env
 cp apps/mobile/.env.example apps/mobile/.env
 
-# Push database schema
-pnpm db:push
+# Apply database migrations & seed pilot TODA / terminal / accounts
+pnpm db:migrate
+pnpm db:seed
 
 # Build packages (required for first run)
 pnpm build
 
-# Generate AI agent rules (recommended - includes sub-agent-first workflow policy)
-pnpm dlx @intellectronica/ruler apply
-
 # Start development (web :3001, backend :3000 — separate ports)
 pnpm dev
 ```
+
+Seeded local accounts (password: `password123`):
+- **Admin:** `admin@turbo-template.local`
+- **Officer:** `alex@turbo-template.local` (Poblacion Central TODA)
+- **Driver (approved):** `driver1@etoda.local` (`TRI-001`)
+- **Driver (pending):** `driver2@etoda.local` (`TRI-002`)
+- **Passenger:** `sam@turbo-template.local`
 
 After `pnpm dev`:
 
