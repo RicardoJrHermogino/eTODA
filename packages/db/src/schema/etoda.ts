@@ -18,12 +18,36 @@ export type TodaStatus =
 export type DriverStatus = "pending" | "approved" | "rejected" | "suspended" | "inactive"
 
 export type BookingStatus =
+	| "requested"
 	| "pending"
 	| "assigned"
+	| "accepted"
+	| "en_route"
+	| "onboard"
 	| "in_progress"
 	| "completed"
 	| "cancelled"
 	| "unserved"
+
+export type BookingType = "terminal" | "street"
+
+export type BookingCancelBy = "passenger" | "driver" | "system"
+
+export interface TodaSettings {
+	acceptWindowSec: number
+	postTripMin: number
+	nearbyRadiusM: number
+	cancelRestoreSec: number
+	offlineGraceSec: number
+}
+
+export const DEFAULT_TODA_SETTINGS: TodaSettings = {
+	acceptWindowSec: 45,
+	postTripMin: 12,
+	nearbyRadiusM: 400,
+	cancelRestoreSec: 120,
+	offlineGraceSec: 180,
+}
 
 export type DispatchResponse = "accept" | "pass" | "timeout"
 
@@ -59,6 +83,8 @@ export const todas = createTable(
 			.notNull()
 			.default("pending")
 			.$type<TodaStatus>(),
+		isPoblacion: t.boolean("is_poblacion").notNull().default(false),
+		settings: t.jsonb("settings").$type<TodaSettings>().notNull().default(DEFAULT_TODA_SETTINGS),
 		serviceAreaGeojson: t.jsonb("service_area_geojson"),
 		applicantUserId: t
 			.text("applicant_user_id")
@@ -91,6 +117,33 @@ export const todaDocuments = createTable(
 		createdAt: t.timestamp("created_at").notNull().defaultNow(),
 	}),
 	t => [index("toda_document_toda_id_idx").on(t.todaId)]
+)
+
+// ============================================================================
+// TERMINALS (PILAHAN GEOFENCES)
+// ============================================================================
+
+export const terminals = createTable(
+	"terminal",
+	t => ({
+		id: t.serial("id").primaryKey(),
+		todaId: t
+			.integer("toda_id")
+			.notNull()
+			.references(() => todas.id, { onDelete: "cascade" }),
+		name: t.text("name").notNull(),
+		geofenceGeojson: t.jsonb("geofence_geojson"),
+		centerLat: t.numeric("center_lat", { precision: 10, scale: 7 }),
+		centerLng: t.numeric("center_lng", { precision: 10, scale: 7 }),
+		radiusM: t.integer("radius_m").notNull().default(100),
+		isActive: t.boolean("is_active").notNull().default(true),
+		createdAt: t.timestamp("created_at").notNull().defaultNow(),
+		updatedAt: t.timestamp("updated_at").notNull().defaultNow(),
+	}),
+	t => [
+		index("terminal_toda_id_idx").on(t.todaId),
+		index("terminal_is_active_idx").on(t.isActive),
+	]
 )
 
 // ============================================================================
@@ -160,6 +213,10 @@ export const drivers = createTable(
 			.default("pending")
 			.$type<DriverStatus>(),
 		isOnline: t.boolean("is_online").notNull().default(false),
+		currentLat: t.numeric("current_lat", { precision: 10, scale: 7 }),
+		currentLng: t.numeric("current_lng", { precision: 10, scale: 7 }),
+		locationUpdatedAt: t.timestamp("location_updated_at"),
+		postTripAvailableUntil: t.timestamp("post_trip_available_until"),
 		averageRating: t.numeric("average_rating", { precision: 3, scale: 2 }),
 		reviewedById: t.text("reviewed_by_id").references(() => users.id, { onDelete: "set null" }),
 		reviewedAt: t.timestamp("reviewed_at"),
@@ -172,6 +229,7 @@ export const drivers = createTable(
 		index("driver_toda_id_idx").on(t.todaId),
 		index("driver_status_idx").on(t.status),
 		index("driver_is_online_idx").on(t.isOnline),
+		index("driver_post_trip_available_idx").on(t.postTripAvailableUntil),
 	]
 )
 
@@ -187,6 +245,7 @@ export const queueEntries = createTable(
 			.integer("toda_id")
 			.notNull()
 			.references(() => todas.id, { onDelete: "cascade" }),
+		terminalId: t.integer("terminal_id").references(() => terminals.id, { onDelete: "cascade" }),
 		driverId: t
 			.integer("driver_id")
 			.notNull()
@@ -198,7 +257,9 @@ export const queueEntries = createTable(
 	}),
 	t => [
 		uniqueIndex("queue_entry_toda_driver_idx").on(t.todaId, t.driverId),
+		uniqueIndex("queue_entry_terminal_driver_idx").on(t.terminalId, t.driverId),
 		index("queue_entry_toda_position_idx").on(t.todaId, t.position),
+		index("queue_entry_terminal_position_idx").on(t.terminalId, t.position),
 	]
 )
 
@@ -210,19 +271,23 @@ export const queueAuditLogs = createTable(
 			.integer("toda_id")
 			.notNull()
 			.references(() => todas.id, { onDelete: "cascade" }),
+		terminalId: t.integer("terminal_id").references(() => terminals.id, { onDelete: "set null" }),
 		driverId: t
 			.integer("driver_id")
 			.notNull()
 			.references(() => drivers.id, { onDelete: "cascade" }),
+		bookingId: t.integer("booking_id").references(() => bookings.id, { onDelete: "set null" }),
 		action: t.text("action").notNull(),
 		previousPosition: t.integer("previous_position"),
 		newPosition: t.integer("new_position"),
 		reason: t.text("reason"),
+		metadata: t.jsonb("metadata"),
 		performedById: t.text("performed_by_id").references(() => users.id, { onDelete: "set null" }),
 		createdAt: t.timestamp("created_at").notNull().defaultNow(),
 	}),
 	t => [
 		index("queue_audit_log_toda_id_idx").on(t.todaId),
+		index("queue_audit_log_terminal_id_idx").on(t.terminalId),
 		index("queue_audit_log_driver_id_idx").on(t.driverId),
 	]
 )
@@ -243,9 +308,15 @@ export const bookings = createTable(
 			.integer("toda_id")
 			.notNull()
 			.references(() => todas.id, { onDelete: "cascade" }),
+		terminalId: t.integer("terminal_id").references(() => terminals.id, { onDelete: "set null" }),
 		assignedDriverId: t.integer("assigned_driver_id").references(() => drivers.id, {
 			onDelete: "set null",
 		}),
+		bookingType: t
+			.text("booking_type")
+			.notNull()
+			.default("terminal")
+			.$type<BookingType>(),
 		pickupLocation: t.text("pickup_location").notNull(),
 		destinationLocation: t.text("destination_location").notNull(),
 		pickupLat: t.numeric("pickup_lat", { precision: 10, scale: 7 }),
@@ -257,9 +328,12 @@ export const bookings = createTable(
 		status: t
 			.text("status")
 			.notNull()
-			.default("pending")
+			.default("requested")
 			.$type<BookingStatus>(),
 		cancelReason: t.text("cancel_reason"),
+		cancelBy: t.text("cancel_by").$type<BookingCancelBy>(),
+		assignedAt: t.timestamp("assigned_at"),
+		acceptedAt: t.timestamp("accepted_at"),
 		startedAt: t.timestamp("started_at"),
 		completedAt: t.timestamp("completed_at"),
 		createdAt: t.timestamp("created_at").notNull().defaultNow(),
@@ -268,8 +342,10 @@ export const bookings = createTable(
 	t => [
 		index("booking_passenger_id_idx").on(t.passengerId),
 		index("booking_toda_id_idx").on(t.todaId),
+		index("booking_terminal_id_idx").on(t.terminalId),
 		index("booking_status_idx").on(t.status),
 		index("booking_assigned_driver_id_idx").on(t.assignedDriverId),
+		index("booking_driver_status_idx").on(t.assignedDriverId, t.status),
 	]
 )
 
