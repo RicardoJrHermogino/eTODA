@@ -36,6 +36,10 @@ export const authEnv = createEnv({
 		RESEND_API_KEY: z.string().optional(),
 		AUTH_EMAIL_FROM: z.string().optional(),
 		AUTH_APP_URL: z.string().optional(),
+
+		// SMS OTP delivery (Semaphore, optional in dev)
+		SEMAPHORE_API_KEY: z.string().optional(),
+		SEMAPHORE_SENDER_NAME: z.string().optional(),
 	},
 	runtimeEnv: process.env,
 	skipValidation: !!process.env.CI || process.env.npm_lifecycle_event === "lint",
@@ -145,6 +149,11 @@ export function createAuth(): ReturnType<typeof betterAuth> {
 		}),
 		basePath: AUTH_BASE_PATH,
 		secret: authEnv.BETTER_AUTH_SECRET,
+		session: {
+			// AUTH-08: sessions expire after 30 days of inactivity
+			expiresIn: 60 * 60 * 24 * 30,
+			updateAge: 60 * 60 * 24,
+		},
 		user: {
 			// Persisted on the existing users table (no schema duplication). These
 			// surface on the session/user object for the web + mobile clients.
