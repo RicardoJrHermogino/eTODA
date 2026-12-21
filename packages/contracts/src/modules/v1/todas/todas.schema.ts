@@ -1,0 +1,90 @@
+import { z } from "zod"
+
+export const TodaStatusSchema = z.enum([
+	"pending",
+	"under_review",
+	"approved",
+	"rejected",
+	"suspended",
+	"archived",
+])
+
+export type TodaStatus = z.infer<typeof TodaStatusSchema>
+
+export const TodaSettingsSchema = z.object({
+	acceptWindowSec: z.number().int().min(10).max(300).default(45),
+	postTripMin: z.number().int().min(1).max(60).default(12),
+	nearbyRadiusM: z.number().int().min(50).max(5000).default(400),
+	cancelRestoreSec: z.number().int().min(0).max(600).default(120),
+	offlineGraceSec: z.number().int().min(15).max(900).default(180),
+})
+
+export type TodaSettings = z.infer<typeof TodaSettingsSchema>
+
+const dateLike = z
+	.union([z.date(), z.string()])
+	.transform(val => (typeof val === "string" ? new Date(val) : val))
+
+export const TodaSchema = z.object({
+	id: z.number().int().positive(),
+	name: z.string().min(1).max(200),
+	description: z.string().nullable(),
+	contactEmail: z.string().email().nullable(),
+	contactPhone: z.string().max(32).nullable(),
+	address: z.string().max(500).nullable(),
+	status: TodaStatusSchema,
+	isPoblacion: z.boolean(),
+	settings: TodaSettingsSchema,
+	serviceAreaGeojson: z.record(z.string(), z.unknown()).nullable(),
+	applicantUserId: z.string().nullable(),
+	approvedById: z.string().nullable(),
+	approvedAt: dateLike.nullable(),
+	rejectionReason: z.string().nullable(),
+	createdAt: dateLike,
+	updatedAt: dateLike,
+})
+
+export type Toda = z.infer<typeof TodaSchema>
+
+export const TodaIdSchema = z.object({
+	id: z.coerce.number().int().positive(),
+})
+
+export const ListTodasQuerySchema = z.object({
+	status: TodaStatusSchema.optional(),
+})
+
+export const CreateTodaApplicationSchema = z.object({
+	name: z.string().trim().min(2, "TODA name is required").max(200),
+	description: z.string().trim().max(1000).optional(),
+	contactEmail: z.string().trim().email("Invalid email").optional(),
+	contactPhone: z.string().trim().min(7).max(32).optional(),
+	address: z.string().trim().min(3).max(500).optional(),
+	isPoblacion: z.boolean().default(false),
+	serviceAreaGeojson: z.record(z.string(), z.unknown()).optional(),
+})
+
+export type CreateTodaApplicationInput = z.infer<typeof CreateTodaApplicationSchema>
+
+export const ReviewTodaSchema = z
+	.object({
+		id: z.coerce.number().int().positive(),
+		status: z.enum(["under_review", "approved", "rejected", "suspended", "archived"]),
+		rejectionReason: z.string().trim().max(500).optional(),
+	})
+	.refine(
+		data => data.status !== "rejected" || Boolean(data.rejectionReason && data.rejectionReason.length > 0),
+		{
+			message: "Rejection reason is required when rejecting a TODA",
+			path: ["rejectionReason"],
+		}
+	)
+
+export type ReviewTodaInput = z.infer<typeof ReviewTodaSchema>
+
+export const UpdateTodaSettingsSchema = z.object({
+	id: z.coerce.number().int().positive(),
+	settings: TodaSettingsSchema.partial(),
+})
+
+export type UpdateTodaSettingsInput = z.infer<typeof UpdateTodaSettingsSchema>
