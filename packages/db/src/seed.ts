@@ -1,7 +1,7 @@
 import "dotenv/config"
 
 import { randomBytes, scryptSync } from "node:crypto"
-import { inArray, or } from "drizzle-orm"
+import { and, eq, inArray, or } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 
@@ -15,14 +15,22 @@ import {
 
 import {
 	accounts,
+	announcements,
+	DEFAULT_TODA_SETTINGS,
+	drivers,
+	duesTypes,
+	fareConfigs,
 	permissions,
 	rolePermissions,
 	roles,
 	schema,
+	terminals,
 	tickets,
+	todas,
 	todos,
 	userRoles,
 	users,
+	zoneFares,
 } from "./schema.js"
 
 async function hashPassword(password: string): Promise<string> {
@@ -73,7 +81,25 @@ async function seedDatabase() {
 			id: "seed-user-sam",
 			name: "Sam Rivera",
 			email: "sam@turbo-template.local",
-			emailVerified: false,
+			emailVerified: true,
+			image: null,
+			createdAt: now,
+			updatedAt: now,
+		},
+		{
+			id: "seed-user-driver-1",
+			name: "Juan Dela Cruz",
+			email: "driver1@etoda.local",
+			emailVerified: true,
+			image: null,
+			createdAt: now,
+			updatedAt: now,
+		},
+		{
+			id: "seed-user-driver-2",
+			name: "Pedro Santos",
+			email: "driver2@etoda.local",
+			emailVerified: true,
 			image: null,
 			createdAt: now,
 			updatedAt: now,
@@ -233,6 +259,8 @@ async function seedDatabase() {
 		{ userId: "seed-user-admin", roleName: ADMIN_ROLE },
 		{ userId: "seed-user-alex", roleName: "Officer" },
 		{ userId: "seed-user-sam", roleName: "Passenger" },
+		{ userId: "seed-user-driver-1", roleName: "Driver" },
+		{ userId: "seed-user-driver-2", roleName: "Driver" },
 	]
 
 	let rolePermissionCount = 0
@@ -333,10 +361,187 @@ async function seedDatabase() {
 
 			await tx.insert(todos).values(seedTodos)
 			await tx.insert(tickets).values(seedTickets)
+
+			// ------------------------------------------------------------------
+			// Pilot eTODA seed (idempotent)
+			// ------------------------------------------------------------------
+			const pilotTodaName = "Poblacion Central TODA"
+			const [existingToda] = await tx
+				.select()
+				.from(todas)
+				.where(eq(todas.name, pilotTodaName))
+				.limit(1)
+
+			let pilotTodaId: number
+			if (existingToda) {
+				pilotTodaId = existingToda.id
+			} else {
+				const [insertedToda] = await tx
+					.insert(todas)
+					.values({
+						name: pilotTodaName,
+						description: "Pilot poblacion tricycle association for eTODA LGU deployment",
+						contactEmail: "officer@etoda.local",
+						contactPhone: "+639171234567",
+						address: "Poblacion Public Market, Municipal Center",
+						status: "approved",
+						isPoblacion: true,
+						settings: DEFAULT_TODA_SETTINGS,
+						applicantUserId: "seed-user-alex",
+						approvedById: "seed-user-admin",
+						approvedAt: now,
+						createdAt: now,
+						updatedAt: now,
+					})
+					.returning({ id: todas.id })
+				pilotTodaId = insertedToda!.id
+			}
+
+			const pilotTerminalName = "Poblacion Public Market Pilahan"
+			const [existingTerminal] = await tx
+				.select()
+				.from(terminals)
+				.where(and(eq(terminals.todaId, pilotTodaId), eq(terminals.name, pilotTerminalName)))
+				.limit(1)
+
+			if (!existingTerminal) {
+				await tx.insert(terminals).values({
+					todaId: pilotTodaId,
+					name: pilotTerminalName,
+					centerLat: "14.5995000",
+					centerLng: "120.9842000",
+					radiusM: 120,
+					geofenceGeojson: {
+						type: "Polygon",
+						coordinates: [
+							[
+								[120.9835, 14.599],
+								[120.9849, 14.599],
+								[120.9849, 14.6],
+								[120.9835, 14.6],
+								[120.9835, 14.599],
+							],
+						],
+					},
+					isActive: true,
+					createdAt: now,
+					updatedAt: now,
+				})
+			}
+
+			const [existingFare] = await tx
+				.select()
+				.from(fareConfigs)
+				.where(eq(fareConfigs.todaId, pilotTodaId))
+				.limit(1)
+
+			if (!existingFare) {
+				await tx.insert(fareConfigs).values({
+					todaId: pilotTodaId,
+					baseFare: "15.00",
+					minimumDistanceKm: "1.00",
+					perKmRate: "5.00",
+					isActive: true,
+					updatedById: "seed-user-alex",
+					createdAt: now,
+					updatedAt: now,
+				})
+
+				await tx.insert(zoneFares).values([
+					{
+						todaId: pilotTodaId,
+						fromZone: "Poblacion Public Market",
+						toZone: "Municipal Hall",
+						flatFare: "20.00",
+						isActive: true,
+						createdAt: now,
+						updatedAt: now,
+					},
+					{
+						todaId: pilotTodaId,
+						fromZone: "Poblacion Public Market",
+						toZone: "Barangay San Isidro",
+						flatFare: "35.00",
+						isActive: true,
+						createdAt: now,
+						updatedAt: now,
+					},
+				])
+			}
+
+			await tx
+				.insert(drivers)
+				.values([
+					{
+						userId: "seed-user-driver-1",
+						todaId: pilotTodaId,
+						licenseNumber: "N01-23-000101",
+						tricycleNumber: "TRI-001",
+						membershipNumber: "PCT-2026-001",
+						vehicleInfo: "Honda TMX 125 (Blue Sidecar)",
+						status: "approved",
+						isOnline: true,
+						reviewedById: "seed-user-alex",
+						reviewedAt: now,
+						createdAt: now,
+						updatedAt: now,
+					},
+					{
+						userId: "seed-user-driver-2",
+						todaId: pilotTodaId,
+						licenseNumber: "N01-23-000102",
+						tricycleNumber: "TRI-002",
+						membershipNumber: "PCT-2026-002",
+						vehicleInfo: "Kawasaki Barako 175 (Green Sidecar)",
+						status: "pending",
+						isOnline: false,
+						createdAt: now,
+						updatedAt: now,
+					},
+				])
+				.onConflictDoNothing({ target: drivers.userId })
+
+			const [existingDuesType] = await tx
+				.select()
+				.from(duesTypes)
+				.where(eq(duesTypes.todaId, pilotTodaId))
+				.limit(1)
+
+			if (!existingDuesType) {
+				await tx.insert(duesTypes).values({
+					todaId: pilotTodaId,
+					name: "Monthly TODA Membership Dues",
+					amount: "150.00",
+					dueDayOfMonth: 5,
+					gracePeriodDays: 5,
+					penaltyAmount: "25.00",
+					isActive: true,
+					createdAt: now,
+					updatedAt: now,
+				})
+			}
+
+			const [existingAnnouncement] = await tx
+				.select()
+				.from(announcements)
+				.where(eq(announcements.todaId, pilotTodaId))
+				.limit(1)
+
+			if (!existingAnnouncement) {
+				await tx.insert(announcements).values({
+					todaId: pilotTodaId,
+					authorId: "seed-user-alex",
+					title: "Welcome to the eTODA Poblacion Pilot",
+					body: "Drivers must check in inside the Poblacion Public Market pilahan geofence to join the fair FIFO queue.",
+					isPinned: true,
+					createdAt: now,
+					updatedAt: now,
+				})
+			}
 		})
 
 		console.log(
-			`Seeded ${seedUsers.length} users, ${seedCredentialAccounts.length} credential accounts, ${seedTodos.length} todos, and ${seedTickets.length} tickets.\n` +
+			`Seeded ${seedUsers.length} users, ${seedCredentialAccounts.length} credential accounts, pilot TODA/terminal/fares/drivers, ${seedTodos.length} todos, and ${seedTickets.length} tickets.\n` +
 				`RBAC: ${seedRoles.length} roles, ${seedPermissions.length} permissions, ${rolePermissionCount} role-permission mappings, ${userRoleCount} user-role assignments.\n` +
 				`Default password: ${seedPassword}`
 		)
