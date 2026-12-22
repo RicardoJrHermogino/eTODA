@@ -1,6 +1,6 @@
 import { oc } from "@orpc/contract"
 
-import { MePermissionsSchema } from "./me.schema.js"
+import { MeContextSchema, MePermissionsSchema } from "./me.schema.js"
 
 export const meContract = {
 	permissions: oc
@@ -12,4 +12,15 @@ export const meContract = {
 			tags: ["Me"],
 		})
 		.output(MePermissionsSchema),
+
+	context: oc
+		.route({
+			method: "GET",
+			path: "/me/context",
+			summary: "Get current user auth and TODA context",
+			description:
+				"Return the current user's roles, effective permissions, linked driver profile status, and officer TODA IDs.",
+			tags: ["Me"],
+		})
+		.output(MeContextSchema),
 }

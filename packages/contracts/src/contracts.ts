@@ -54,8 +54,12 @@ export type { RegisterInput } from "./modules/v1/auth/register.schema.js"
 
 // Current-user access schemas
 export { meContract } from "./modules/v1/me/me.contract.js"
-export { MePermissionsSchema } from "./modules/v1/me/me.schema.js"
-export type { MePermissions } from "./modules/v1/me/me.schema.js"
+export {
+	MePermissionsSchema,
+	MeDriverProfileSchema,
+	MeContextSchema,
+} from "./modules/v1/me/me.schema.js"
+export type { MePermissions, MeDriverProfile, MeContext } from "./modules/v1/me/me.schema.js"
 
 // Core eTODA v1 contracts & schemas
 export { todasContract } from "./modules/v1/todas/todas.contract.js"

@@ -5,4 +5,10 @@ export {
 	AUTH_BASE_PATH,
 	type Session as AuthSession,
 } from "./config.js"
+export {
+	normalizePhPhoneNumber,
+	OtpRateLimiter,
+	sendOtpSms,
+	type SmsOtpConfig,
+} from "./sms-otp.js"
 export type { Session, User, Account, Verification } from "better-auth/types"
