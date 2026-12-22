@@ -30,6 +30,13 @@ export const env = createEnv({
 		RESEND_API_KEY: z.string().optional(),
 		AUTH_EMAIL_FROM: z.string().optional(),
 		AUTH_APP_URL: z.string().optional(),
+
+		// Cloudflare R2 object storage (optional in local dev; enables presigned URLs)
+		R2_ACCOUNT_ID: z.string().optional(),
+		R2_ACCESS_KEY_ID: z.string().optional(),
+		R2_SECRET_ACCESS_KEY: z.string().optional(),
+		R2_BUCKET_NAME: z.string().optional(),
+		R2_PUBLIC_URL: z.string().url().optional(),
 	},
 	runtimeEnv: process.env,
 	skipValidation: !!process.env.CI || process.env.npm_lifecycle_event === "lint",
