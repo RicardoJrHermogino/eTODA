@@ -18,9 +18,15 @@ import {
 	queueAuditLogs,
 	queueEntries,
 	ratings,
+	terminals,
 	todaDocuments,
 	todas,
 	zoneFares,
+	DEFAULT_TODA_SETTINGS,
+	type BookingCancelBy,
+	type BookingStatus,
+	type BookingType,
+	type TodaSettings,
 } from "./schema/etoda.js"
 import { users } from "./schema/users.js"
 
@@ -31,6 +37,7 @@ export {
 	authAuditLogs,
 	bookings,
 	bookingDispatchAttempts,
+	DEFAULT_TODA_SETTINGS,
 	drivers,
 	duesEntries,
 	duesPayments,
@@ -41,9 +48,14 @@ export {
 	queueAuditLogs,
 	queueEntries,
 	ratings,
+	terminals,
 	todaDocuments,
 	todas,
 	zoneFares,
+	type BookingCancelBy,
+	type BookingStatus,
+	type BookingType,
+	type TodaSettings,
 }
 
 // ============================================================================
@@ -214,6 +226,7 @@ export const relations = defineRelations(
 		rolePermissions,
 		todas,
 		todaDocuments,
+		terminals,
 		fareConfigs,
 		zoneFares,
 		drivers,
@@ -308,6 +321,7 @@ export const schema = Object.assign(
 		rolePermissions,
 		todas,
 		todaDocuments,
+		terminals,
 		fareConfigs,
 		zoneFares,
 		drivers,
