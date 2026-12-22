@@ -57,6 +57,25 @@ export { meContract } from "./modules/v1/me/me.contract.js"
 export { MePermissionsSchema } from "./modules/v1/me/me.schema.js"
 export type { MePermissions } from "./modules/v1/me/me.schema.js"
 
+// Core eTODA v1 contracts & schemas
+export { todasContract } from "./modules/v1/todas/todas.contract.js"
+export * from "./modules/v1/todas/todas.schema.js"
+
+export { terminalsContract } from "./modules/v1/terminals/terminals.contract.js"
+export * from "./modules/v1/terminals/terminals.schema.js"
+
+export { driversContract } from "./modules/v1/drivers/drivers.contract.js"
+export * from "./modules/v1/drivers/drivers.schema.js"
+
+export { faresContract } from "./modules/v1/fares/fares.contract.js"
+export * from "./modules/v1/fares/fares.schema.js"
+
+export { queueContract } from "./modules/v1/queue/queue.contract.js"
+export * from "./modules/v1/queue/queue.schema.js"
+
+export { bookingsContract } from "./modules/v1/bookings/bookings.contract.js"
+export * from "./modules/v1/bookings/bookings.schema.js"
+
 // Future versions:
 // export { v2Contract, type V2Contract } from "./modules/v2/v2.contract.js"
 // export const v2 = { ... }
