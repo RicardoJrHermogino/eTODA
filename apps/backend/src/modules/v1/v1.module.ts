@@ -4,9 +4,17 @@ import { ExamplesModule } from "./examples/examples.module"
 import { HealthModule } from "./health/health.module"
 import { MeModule } from "./me/me.module"
 import { RbacAdminModule } from "./rbac/rbac.module"
+import { TerminalsModule } from "./terminals/terminals.module"
 import { TicketsModule } from "./tickets/tickets.module"
 
 @Module({
-	imports: [ExamplesModule, HealthModule, MeModule, RbacAdminModule, TicketsModule],
+	imports: [
+		ExamplesModule,
+		HealthModule,
+		MeModule,
+		RbacAdminModule,
+		TerminalsModule,
+		TicketsModule,
+	],
 })
 export class V1Module {}
