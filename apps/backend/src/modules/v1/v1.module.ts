@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common"
 
+import { BookingsModule } from "./bookings/bookings.module"
 import { DriversModule } from "./drivers/drivers.module"
 import { ExamplesModule } from "./examples/examples.module"
 import { FaresModule } from "./fares/fares.module"
@@ -13,6 +14,7 @@ import { TodasModule } from "./todas/todas.module"
 
 @Module({
 	imports: [
+		BookingsModule,
 		DriversModule,
 		ExamplesModule,
 		FaresModule,
