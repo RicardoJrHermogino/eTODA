@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common"
 
+import { DriversModule } from "./drivers/drivers.module"
 import { ExamplesModule } from "./examples/examples.module"
 import { HealthModule } from "./health/health.module"
 import { MeModule } from "./me/me.module"
@@ -10,6 +11,7 @@ import { TodasModule } from "./todas/todas.module"
 
 @Module({
 	imports: [
+		DriversModule,
 		ExamplesModule,
 		HealthModule,
 		MeModule,
