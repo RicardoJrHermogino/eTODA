@@ -84,7 +84,50 @@ export type ReviewTodaInput = z.infer<typeof ReviewTodaSchema>
 
 export const UpdateTodaSettingsSchema = z.object({
 	id: z.coerce.number().int().positive(),
-	settings: TodaSettingsSchema.partial(),
+	settings: TodaSettingsSchema.partial().optional(),
+	serviceAreaGeojson: z.record(z.string(), z.unknown()).nullable().optional(),
 })
 
 export type UpdateTodaSettingsInput = z.infer<typeof UpdateTodaSettingsSchema>
+
+export const TodaDocumentSchema = z.object({
+	id: z.number().int().positive(),
+	todaId: z.number().int().positive(),
+	documentType: z.string().min(1).max(100),
+	fileKey: z.string().min(1),
+	fileName: z.string().min(1).max(255),
+	mimeType: z.string().nullable(),
+	uploadedById: z.string().nullable(),
+	downloadUrl: z.string().url(),
+	createdAt: dateLike,
+})
+
+export type TodaDocument = z.infer<typeof TodaDocumentSchema>
+
+export const RequestTodaDocUploadSchema = z.object({
+	id: z.coerce.number().int().positive(),
+	documentType: z.string().trim().min(2).max(100),
+	filename: z.string().trim().min(1).max(255),
+	contentType: z.string().trim().min(3).max(120),
+	sizeBytes: z.number().int().positive(),
+})
+
+export type RequestTodaDocUploadInput = z.infer<typeof RequestTodaDocUploadSchema>
+
+export const PresignedUploadResponseSchema = z.object({
+	fileKey: z.string().min(1),
+	uploadUrl: z.string().url(),
+	method: z.literal("PUT"),
+	expiresInSec: z.number().int().positive(),
+	mode: z.enum(["r2", "dev-stub"]),
+})
+
+export const AttachTodaDocumentSchema = z.object({
+	id: z.coerce.number().int().positive(),
+	documentType: z.string().trim().min(2).max(100),
+	fileKey: z.string().trim().min(1),
+	fileName: z.string().trim().min(1).max(255),
+	mimeType: z.string().trim().max(120).optional(),
+})
+
+export type AttachTodaDocumentInput = z.infer<typeof AttachTodaDocumentSchema>

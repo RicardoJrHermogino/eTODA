@@ -6,6 +6,7 @@ import { MeModule } from "./me/me.module"
 import { RbacAdminModule } from "./rbac/rbac.module"
 import { TerminalsModule } from "./terminals/terminals.module"
 import { TicketsModule } from "./tickets/tickets.module"
+import { TodasModule } from "./todas/todas.module"
 
 @Module({
 	imports: [
@@ -15,6 +16,7 @@ import { TicketsModule } from "./tickets/tickets.module"
 		RbacAdminModule,
 		TerminalsModule,
 		TicketsModule,
+		TodasModule,
 	],
 })
 export class V1Module {}

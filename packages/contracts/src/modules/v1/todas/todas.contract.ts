@@ -2,9 +2,13 @@ import { oc } from "@orpc/contract"
 import { z } from "zod"
 
 import {
+	AttachTodaDocumentSchema,
 	CreateTodaApplicationSchema,
 	ListTodasQuerySchema,
+	PresignedUploadResponseSchema,
+	RequestTodaDocUploadSchema,
 	ReviewTodaSchema,
+	TodaDocumentSchema,
 	TodaIdSchema,
 	TodaSchema,
 	UpdateTodaSettingsSchema,
@@ -65,4 +69,37 @@ export const todasContract = {
 		})
 		.input(UpdateTodaSettingsSchema)
 		.output(TodaSchema),
+
+	requestDocumentUpload: oc
+		.route({
+			method: "POST",
+			path: "/todas/{id}/documents/upload-url",
+			summary: "Request R2 presigned upload URL for TODA document",
+			description: "Generate a short-lived presigned PUT URL for uploading supporting TODA documents",
+			tags: ["TODAs"],
+		})
+		.input(RequestTodaDocUploadSchema)
+		.output(PresignedUploadResponseSchema),
+
+	attachDocument: oc
+		.route({
+			method: "POST",
+			path: "/todas/{id}/documents",
+			summary: "Attach uploaded R2 document to TODA",
+			description: "Persist uploaded TODA supporting document metadata and return presigned download URL",
+			tags: ["TODAs"],
+		})
+		.input(AttachTodaDocumentSchema)
+		.output(TodaDocumentSchema),
+
+	listDocuments: oc
+		.route({
+			method: "GET",
+			path: "/todas/{id}/documents",
+			summary: "List TODA documents",
+			description: "List uploaded supporting documents for a TODA with presigned download URLs",
+			tags: ["TODAs"],
+		})
+		.input(TodaIdSchema)
+		.output(z.array(TodaDocumentSchema)),
 }
