@@ -13,7 +13,11 @@ import {
 } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
-import { ACTIVE_BOOKING_STATUSES, QueueService } from "@/modules/v1/queue/queue.service"
+import {
+	ACTIVE_BOOKING_STATUSES,
+	DISPATCHABLE_BOOKING_STATUSES,
+	QueueService,
+} from "@/modules/v1/queue/queue.service"
 import { GeofenceService } from "@/modules/v1/terminals/geofence.service"
 
 export type DispatchPath =
@@ -67,18 +71,11 @@ export class DispatchService {
 	 *   3. Falls back to nearest active terminal's #1 FIFO queue if none available.
 	 *   4. Marks booking `unserved` and notifies passenger (BOOK-07) if still unfulfilled.
 	 */
-	async dispatchBooking(
-		bookingId: number,
-		options: DispatchOptions = {}
-	): Promise<DispatchResult> {
+	async dispatchBooking(bookingId: number, options: DispatchOptions = {}): Promise<DispatchResult> {
 		const now = options.now ?? new Date()
 		const excludeDriverIds = options.excludeDriverIds ?? []
 
-		const [booking] = await db
-			.select()
-			.from(bookings)
-			.where(eq(bookings.id, bookingId))
-			.limit(1)
+		const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1)
 
 		if (!booking) {
 			throw new NotFoundException(`Booking #${bookingId} not found`)
@@ -105,30 +102,19 @@ export class DispatchService {
 
 		// Determine if pickup falls inside an active terminal geofence or explicitly targets one
 		let matchedTerminal = booking.terminalId
-			? activeTerminals.find(t => t.id === booking.terminalId) ?? null
+			? (activeTerminals.find(t => t.id === booking.terminalId) ?? null)
 			: null
 
 		if (!matchedTerminal && pickupLat !== null && pickupLng !== null) {
-			for (const terminal of activeTerminals) {
-				try {
-					const check = this.geofenceService.isInsideGeofence(terminal, pickupLat, pickupLng)
-					if (check.inside) {
-						matchedTerminal = terminal
-						break
-					}
-				} catch {
-					// Skip misconfigured terminals without crashing dispatch
-				}
-			}
+			matchedTerminal = this.findTerminalAt(activeTerminals, pickupLat, pickupLng)
 		}
 
 		const isTerminalBooking =
-			booking.bookingType === "terminal" && matchedTerminal !== null
-				? true
-				: matchedTerminal !== null && booking.terminalId !== null
+			matchedTerminal !== null &&
+			(booking.bookingType === "terminal" || booking.terminalId !== null)
 
 		// 1. Terminal FIFO path (strict #1)
-		if (isTerminalBooking || (matchedTerminal !== null && booking.bookingType === "terminal")) {
+		if (isTerminalBooking) {
 			if (matchedTerminal) {
 				const assignment = await this.queueService.assignNext(matchedTerminal.id, booking.id, {
 					excludeDriverIds,
@@ -180,9 +166,7 @@ export class DispatchService {
 				)
 
 			const busyDriverIds = new Set(
-				busyBookings
-					.map(row => row.assignedDriverId)
-					.filter((id): id is number => id !== null)
+				busyBookings.map(row => row.assignedDriverId).filter((id): id is number => id !== null)
 			)
 			const excludedSet = new Set(excludeDriverIds)
 
@@ -204,36 +188,15 @@ export class DispatchService {
 				.filter(candidate => candidate.distanceMeters <= settings.nearbyRadiusM)
 				.sort((a, b) => a.distanceMeters - b.distanceMeters)
 
-			const nearest = candidatesEvaluated[0]
-			if (nearest) {
+			for (const nearest of candidatesEvaluated) {
 				const timeoutAt = new Date(now.getTime() + settings.acceptWindowSec * 1000)
-
-				await db
-					.update(bookings)
-					.set({
-						bookingType: "street",
-						assignedDriverId: nearest.driverId,
-						status: "assigned",
-						assignedAt: now,
-						updatedAt: now,
-					})
-					.where(eq(bookings.id, booking.id))
-
-				await db
-					.update(drivers)
-					.set({
-						postTripAvailableUntil: null,
-						updatedAt: now,
-					})
-					.where(eq(drivers.id, nearest.driverId))
-
-				await db.insert(bookingDispatchAttempts).values({
-					bookingId: booking.id,
-					driverId: nearest.driverId,
-					queuePosition: 0,
-					sentAt: now,
-					timeoutAt,
-				})
+				const assigned = await this.assignPostTripDriver(
+					booking.id,
+					nearest.driverId,
+					now,
+					timeoutAt
+				)
+				if (!assigned) continue
 
 				return {
 					bookingId: booking.id,
@@ -272,6 +235,79 @@ export class DispatchService {
 		return this.markUnserved(booking.id, booking.passengerId, now, candidatesEvaluated)
 	}
 
+	/** Returns the first terminal whose geofence contains the given point. */
+	findTerminalAt(
+		candidates: Array<typeof terminals.$inferSelect>,
+		lat: number,
+		lng: number
+	): typeof terminals.$inferSelect | null {
+		for (const terminal of candidates) {
+			try {
+				if (this.geofenceService.isInsideGeofence(terminal, lat, lng).inside) {
+					return terminal
+				}
+			} catch {
+				// Skip misconfigured terminals without crashing dispatch
+			}
+		}
+		return null
+	}
+
+	private async assignPostTripDriver(
+		bookingId: number,
+		driverId: number,
+		now: Date,
+		timeoutAt: Date
+	): Promise<boolean> {
+		return db.transaction(async tx => {
+			const [driver] = await tx
+				.select({ id: drivers.id })
+				.from(drivers)
+				.where(and(eq(drivers.id, driverId), gt(drivers.postTripAvailableUntil, now)))
+				.for("update")
+			if (!driver) return false
+
+			const [booking] = await tx
+				.select({ id: bookings.id })
+				.from(bookings)
+				.where(
+					and(
+						eq(bookings.id, bookingId),
+						inArray(bookings.status, [...DISPATCHABLE_BOOKING_STATUSES])
+					)
+				)
+				.for("update")
+			if (!booking) return false
+
+			await tx
+				.update(bookings)
+				.set({
+					bookingType: "street",
+					terminalId: null,
+					assignedDriverId: driverId,
+					status: "assigned",
+					assignedAt: now,
+					updatedAt: now,
+				})
+				.where(eq(bookings.id, bookingId))
+
+			await tx
+				.update(drivers)
+				.set({ postTripAvailableUntil: null, updatedAt: now })
+				.where(eq(drivers.id, driverId))
+
+			await tx.insert(bookingDispatchAttempts).values({
+				bookingId,
+				driverId,
+				queuePosition: 0,
+				sentAt: now,
+				timeoutAt,
+			})
+
+			return true
+		})
+	}
+
 	/**
 	 * Opens the post-trip nearby dispatch window for a driver immediately after
 	 * completing a trip (TOR §8).
@@ -305,7 +341,7 @@ export class DispatchService {
 		activeTerminals: Array<typeof terminals.$inferSelect>,
 		pickupLat: number | null,
 		pickupLng: number | null
-	): (typeof terminals.$inferSelect) | null {
+	): typeof terminals.$inferSelect | null {
 		if (activeTerminals.length === 0) return null
 		if (pickupLat === null || pickupLng === null) return activeTerminals[0]!
 
@@ -333,22 +369,29 @@ export class DispatchService {
 		now: Date,
 		candidatesEvaluated: DispatchCandidate[]
 	): Promise<DispatchResult> {
-		await db
+		const [marked] = await db
 			.update(bookings)
 			.set({
 				assignedDriverId: null,
 				status: "unserved",
 				updatedAt: now,
 			})
-			.where(eq(bookings.id, bookingId))
+			.where(
+				and(
+					eq(bookings.id, bookingId),
+					inArray(bookings.status, [...DISPATCHABLE_BOOKING_STATUSES])
+				)
+			)
+			.returning({ id: bookings.id })
 
-		await db.insert(notifications).values({
-			userId: passengerId,
-			type: "booking",
-			title: "No available tricycle driver right now",
-			body: "We could not find an available driver for your booking at the moment. Please try again shortly.",
-			data: { bookingId, status: "unserved" },
-		})
+		if (marked)
+			await db.insert(notifications).values({
+				userId: passengerId,
+				type: "booking",
+				title: "No available tricycle driver right now",
+				body: "We could not find an available driver for your booking at the moment. Please try again shortly.",
+				data: { bookingId, status: "unserved" },
+			})
 
 		return {
 			bookingId,

@@ -1,15 +1,19 @@
-import { GeofenceService } from "@/modules/v1/terminals/geofence.service"
 import type { QueueService } from "@/modules/v1/queue/queue.service"
+import { GeofenceService } from "@/modules/v1/terminals/geofence.service"
+
+import { DispatchService } from "./dispatch.service"
 
 const mockSelect = jest.fn()
 const mockInsert = jest.fn()
 const mockUpdate = jest.fn()
+const mockTransaction = jest.fn()
 
 jest.mock("@/common/database/database.client", () => ({
 	db: {
 		select: (...args: unknown[]) => mockSelect(...args),
 		insert: (...args: unknown[]) => mockInsert(...args),
 		update: (...args: unknown[]) => mockUpdate(...args),
+		transaction: (...args: unknown[]) => mockTransaction(...args),
 	},
 }))
 
@@ -45,8 +49,6 @@ jest.mock("@repo/db/schema", () => ({
 	todas: { id: "toda.id", settings: "toda.settings" },
 	notifications: { id: "notification.id" },
 }))
-
-import { DispatchService } from "./dispatch.service"
 
 const BASE_TERMINAL = {
 	id: 5,
@@ -99,7 +101,8 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 			.mockReturnValueOnce({
 				from: () => ({
 					where: () => ({
-						limit: () => Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
+						limit: () =>
+							Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
 					}),
 				}),
 			})
@@ -154,7 +157,8 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 			.mockReturnValueOnce({
 				from: () => ({
 					where: () => ({
-						limit: () => Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
+						limit: () =>
+							Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
 					}),
 				}),
 			})
@@ -170,11 +174,26 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 					where: () =>
 						Promise.resolve([
 							// ~333m away
-							{ id: 201, currentLat: "14.6130000", currentLng: "120.9900000", postTripAvailableUntil: postTripUntil },
+							{
+								id: 201,
+								currentLat: "14.6130000",
+								currentLng: "120.9900000",
+								postTripAvailableUntil: postTripUntil,
+							},
 							// ~111m away (nearest!)
-							{ id: 202, currentLat: "14.6110000", currentLng: "120.9900000", postTripAvailableUntil: postTripUntil },
+							{
+								id: 202,
+								currentLat: "14.6110000",
+								currentLng: "120.9900000",
+								postTripAvailableUntil: postTripUntil,
+							},
 							// ~1.1km away (outside 400m radius)
-							{ id: 203, currentLat: "14.6200000", currentLng: "120.9900000", postTripAvailableUntil: postTripUntil },
+							{
+								id: 203,
+								currentLat: "14.6200000",
+								currentLng: "120.9900000",
+								postTripAvailableUntil: postTripUntil,
+							},
 						]),
 				}),
 			})
@@ -185,13 +204,16 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 				}),
 			})
 
-		mockUpdate.mockReturnValue({
-			set: () => ({
-				where: () => Promise.resolve([]),
-			}),
-		})
 		const attemptValuesMock = jest.fn().mockResolvedValue([])
-		mockInsert.mockReturnValueOnce({ values: attemptValuesMock })
+		mockTransaction.mockImplementationOnce(async (callback: (tx: unknown) => Promise<unknown>) =>
+			callback({
+				select: () => ({
+					from: () => ({ where: () => ({ for: () => Promise.resolve([{ id: 1 }]) }) }),
+				}),
+				update: () => ({ set: () => ({ where: () => Promise.resolve([]) }) }),
+				insert: () => ({ values: attemptValuesMock }),
+			})
+		)
 
 		const result = await service.dispatchBooking(200, { now })
 
@@ -235,7 +257,8 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 			.mockReturnValueOnce({
 				from: () => ({
 					where: () => ({
-						limit: () => Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
+						limit: () =>
+							Promise.resolve([{ id: 1, settings: { nearbyRadiusM: 400, acceptWindowSec: 45 } }]),
 					}),
 				}),
 			})
@@ -320,7 +343,7 @@ describe("DispatchService (Hybrid Dispatch Engine)", () => {
 		mockAssignNext.mockResolvedValueOnce(null)
 		mockUpdate.mockReturnValueOnce({
 			set: () => ({
-				where: () => Promise.resolve([]),
+				where: () => ({ returning: () => Promise.resolve([{ id: 400 }]) }),
 			}),
 		})
 		const notifyValuesMock = jest.fn().mockResolvedValue([])

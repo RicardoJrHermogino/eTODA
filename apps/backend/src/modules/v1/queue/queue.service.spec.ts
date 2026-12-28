@@ -2,6 +2,8 @@ import { BadRequestException } from "@nestjs/common"
 
 import { GeofenceService } from "@/modules/v1/terminals/geofence.service"
 
+import { computeReorderedQueue, QueueService } from "./queue.service"
+
 const mockSelect = jest.fn()
 const mockInsert = jest.fn()
 const mockUpdate = jest.fn()
@@ -54,8 +56,6 @@ jest.mock("@repo/db/schema", () => ({
 		response: "bda.response",
 	},
 }))
-
-import { computeReorderedQueue, QueueService } from "./queue.service"
 
 describe("QueueService", () => {
 	let service: QueueService
@@ -194,8 +194,26 @@ describe("QueueService", () => {
 			const now = new Date("2026-12-23T08:00:00.000Z")
 			// Shared in-memory queue state simulating PostgreSQL FOR UPDATE lock serialization
 			let inMemoryQueue = [
-				{ id: 1, todaId: 1, terminalId: 5, driverId: 101, position: 1, isActive: true, joinedAt: now, updatedAt: now },
-				{ id: 2, todaId: 1, terminalId: 5, driverId: 102, position: 2, isActive: true, joinedAt: now, updatedAt: now },
+				{
+					id: 1,
+					todaId: 1,
+					terminalId: 5,
+					driverId: 101,
+					position: 1,
+					isActive: true,
+					joinedAt: now,
+					updatedAt: now,
+				},
+				{
+					id: 2,
+					todaId: 1,
+					terminalId: 5,
+					driverId: 102,
+					position: 2,
+					isActive: true,
+					joinedAt: now,
+					updatedAt: now,
+				},
 			]
 			const auditLogs: Array<Record<string, unknown>> = []
 			let lockChain = Promise.resolve()
@@ -225,6 +243,9 @@ describe("QueueService", () => {
 												for: () => Promise.resolve([...inMemoryQueue]),
 											}),
 										}
+									}
+									if (selectCall === 4) {
+										return { for: () => Promise.resolve([{ status: "requested" }]) }
 									}
 									return {
 										limit: () => Promise.resolve([{ settings: { acceptWindowSec: 45 } }]),

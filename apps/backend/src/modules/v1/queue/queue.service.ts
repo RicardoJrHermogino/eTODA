@@ -7,12 +7,7 @@ import {
 } from "@nestjs/common"
 import { and, asc, desc, eq, inArray, isNull, type SQL } from "drizzle-orm"
 
-import type {
-	JoinQueueInput,
-	OverrideQueueInput,
-	QueueAuditLog,
-	QueueEntry,
-} from "@repo/contracts"
+import type { JoinQueueInput, OverrideQueueInput, QueueAuditLog, QueueEntry } from "@repo/contracts"
 import {
 	bookingDispatchAttempts,
 	bookings,
@@ -35,6 +30,9 @@ export const ACTIVE_BOOKING_STATUSES: readonly BookingStatus[] = [
 	"onboard",
 	"in_progress",
 ]
+
+/** Booking states in which dispatch may still assign a driver. */
+export const DISPATCHABLE_BOOKING_STATUSES: readonly BookingStatus[] = ["requested", "pending"]
 
 export interface QueueAssignmentResult {
 	driverId: number
@@ -338,6 +336,16 @@ export class QueueService {
 				.where(eq(todas.id, terminal.todaId))
 				.limit(1)
 
+			const [booking] = await tx
+				.select({ status: bookings.status })
+				.from(bookings)
+				.where(eq(bookings.id, bookingId))
+				.for("update")
+
+			if (!booking || !DISPATCHABLE_BOOKING_STATUSES.includes(booking.status)) {
+				return null
+			}
+
 			const acceptWindowSec =
 				toda?.settings?.acceptWindowSec ?? DEFAULT_TODA_SETTINGS.acceptWindowSec
 			const now = new Date()
@@ -406,11 +414,7 @@ export class QueueService {
 	}
 
 	async handleAcceptTimeout(bookingId: number): Promise<QueueAssignmentResult | null> {
-		const [booking] = await db
-			.select()
-			.from(bookings)
-			.where(eq(bookings.id, bookingId))
-			.limit(1)
+		const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1)
 
 		if (!booking || !booking.assignedDriverId || booking.status !== "assigned") {
 			return null
@@ -425,17 +429,29 @@ export class QueueService {
 		response: "pass" | "timeout",
 		performedById?: string
 	): Promise<QueueAssignmentResult | null> {
-		const [booking] = await db
-			.select()
-			.from(bookings)
-			.where(eq(bookings.id, bookingId))
-			.limit(1)
+		const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId)).limit(1)
 
 		if (!booking) {
 			throw new NotFoundException(`Booking #${bookingId} not found`)
 		}
 
 		const now = new Date()
+
+		const [released] = await db
+			.update(bookings)
+			.set({ assignedDriverId: null, status: "requested", assignedAt: null, updatedAt: now })
+			.where(
+				and(
+					eq(bookings.id, bookingId),
+					eq(bookings.assignedDriverId, driverId),
+					eq(bookings.status, "assigned")
+				)
+			)
+			.returning({ id: bookings.id })
+
+		if (!released) {
+			return null
+		}
 
 		await db
 			.update(bookingDispatchAttempts)
@@ -457,49 +473,13 @@ export class QueueService {
 
 		if (booking.terminalId) {
 			// Rotate driver to the back of the terminal queue
-			await db.transaction(async tx => {
-				await tx
-					.select({ id: terminals.id })
-					.from(terminals)
-					.where(eq(terminals.id, booking.terminalId!))
-					.for("update")
-
-				const entries = await tx
-					.select()
-					.from(queueEntries)
-					.where(
-						and(
-							eq(queueEntries.terminalId, booking.terminalId!),
-							eq(queueEntries.isActive, true)
-						)
-					)
-					.orderBy(asc(queueEntries.position))
-					.for("update")
-
-				if (!entries.some(e => e.driverId === driverId)) {
-					const bottomPos = entries.length + 1
-					await tx.insert(queueEntries).values({
-						todaId: booking.todaId,
-						terminalId: booking.terminalId!,
-						driverId,
-						position: bottomPos,
-						isActive: true,
-						joinedAt: now,
-						updatedAt: now,
-					})
-
-					await tx.insert(queueAuditLogs).values({
-						todaId: booking.todaId,
-						terminalId: booking.terminalId!,
-						driverId,
-						bookingId,
-						action: response === "timeout" ? "rotated_timeout" : "rotated_reject",
-						previousPosition: 1,
-						newPosition: bottomPos,
-						reason: response === "timeout" ? "Accept window expired" : "Driver passed/rejected",
-						performedById: performedById ?? null,
-					})
-				}
+			await this.sendDriverToEnd({
+				terminalId: booking.terminalId,
+				driverId,
+				bookingId,
+				action: response === "timeout" ? "rotated_timeout" : "rotated_reject",
+				reason: response === "timeout" ? "Accept window expired" : "Driver passed/rejected",
+				performedById,
 			})
 
 			const nextAssignment = await this.assignNext(booking.terminalId, bookingId, {
@@ -520,9 +500,91 @@ export class QueueService {
 				status: "unserved",
 				updatedAt: now,
 			})
-			.where(eq(bookings.id, bookingId))
+			.where(
+				and(
+					eq(bookings.id, bookingId),
+					inArray(bookings.status, [...DISPATCHABLE_BOOKING_STATUSES])
+				)
+			)
 
 		return null
+	}
+
+	/**
+	 * Places a driver at the back of a terminal queue, inserting them when they
+	 * were previously popped for an assignment.
+	 */
+	async sendDriverToEnd(input: {
+		terminalId: number
+		driverId: number
+		bookingId: number
+		action: string
+		reason: string
+		performedById?: string
+	}): Promise<QueueEntry> {
+		const { terminalId, driverId, bookingId } = input
+
+		return db.transaction(async tx => {
+			const [terminal] = await tx
+				.select()
+				.from(terminals)
+				.where(eq(terminals.id, terminalId))
+				.for("update")
+
+			if (!terminal) {
+				throw new NotFoundException(`Terminal #${terminalId} not found`)
+			}
+
+			const entries = await tx
+				.select()
+				.from(queueEntries)
+				.where(and(eq(queueEntries.terminalId, terminalId), eq(queueEntries.isActive, true)))
+				.orderBy(asc(queueEntries.position))
+				.for("update")
+
+			const now = new Date()
+			const existing = entries.find(e => e.driverId === driverId)
+			let placed: QueueEntry
+
+			if (existing) {
+				const reordered = computeReorderedQueue(entries, driverId, entries.length)
+				for (const item of reordered) {
+					await tx
+						.update(queueEntries)
+						.set({ position: item.position, updatedAt: now })
+						.where(eq(queueEntries.id, item.id))
+				}
+				placed = { ...mapQueueEntry(existing), position: entries.length }
+			} else {
+				const [inserted] = await tx
+					.insert(queueEntries)
+					.values({
+						todaId: terminal.todaId,
+						terminalId,
+						driverId,
+						position: entries.length + 1,
+						isActive: true,
+						joinedAt: now,
+						updatedAt: now,
+					})
+					.returning()
+				placed = mapQueueEntry(inserted!)
+			}
+
+			await tx.insert(queueAuditLogs).values({
+				todaId: terminal.todaId,
+				terminalId,
+				driverId,
+				bookingId,
+				action: input.action,
+				previousPosition: existing?.position ?? 1,
+				newPosition: placed.position,
+				reason: input.reason,
+				performedById: input.performedById ?? null,
+			})
+
+			return placed
+		})
 	}
 
 	async restoreDriverToFront(
