@@ -18,7 +18,7 @@ export interface EmailSendResult {
 
 /**
  * Sends a transactional email via Resend HTTP API, falling back to structured
- * console logging when `RESEND_API_KEY` or `RESEND_FROM_EMAIL` is not set.
+ * console logging when `RESEND_API_KEY` or `AUTH_EMAIL_FROM` is not set.
  * Never throws so notification delivery cannot break primary domain mutations.
  */
 export async function sendTransactionalEmail(
@@ -28,7 +28,7 @@ export async function sendTransactionalEmail(
 		from?: string | undefined
 	} = {
 		apiKey: process.env.RESEND_API_KEY,
-		from: process.env.RESEND_FROM_EMAIL,
+		from: process.env.AUTH_EMAIL_FROM,
 	}
 ): Promise<EmailSendResult> {
 	if (!config.apiKey || !config.from) {
