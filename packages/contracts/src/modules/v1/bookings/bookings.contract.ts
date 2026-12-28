@@ -2,12 +2,16 @@ import { oc } from "@orpc/contract"
 import { z } from "zod"
 
 import {
+	BookingHistoryQuerySchema,
+	BookingHistoryResponseSchema,
 	BookingIdSchema,
 	BookingSchema,
 	CancelBookingResponseSchema,
 	CancelBookingSchema,
 	CreateBookingSchema,
 	ListBookingsQuerySchema,
+	ReportNoShowResponseSchema,
+	ReportNoShowSchema,
 	RespondBookingSchema,
 	TransitionBookingSchema,
 } from "./bookings.schema.js"
@@ -23,6 +27,17 @@ export const bookingsContract = {
 		})
 		.input(ListBookingsQuerySchema)
 		.output(z.array(BookingSchema)),
+
+	history: oc
+		.route({
+			method: "GET",
+			path: "/bookings/history",
+			summary: "Ride history",
+			description: "Paginated passenger or driver ride history, newest first",
+			tags: ["Bookings"],
+		})
+		.input(BookingHistoryQuerySchema)
+		.output(BookingHistoryResponseSchema),
 
 	get: oc
 		.route({
@@ -40,7 +55,8 @@ export const bookingsContract = {
 			method: "POST",
 			path: "/bookings",
 			summary: "Create passenger booking",
-			description: "Create a booking and trigger hybrid dispatch (terminal FIFO or post-trip nearby)",
+			description:
+				"Create a booking and trigger hybrid dispatch (terminal FIFO or post-trip nearby)",
 			tags: ["Bookings"],
 		})
 		.input(CreateBookingSchema)
@@ -78,4 +94,16 @@ export const bookingsContract = {
 		})
 		.input(CancelBookingSchema)
 		.output(CancelBookingResponseSchema),
+
+	reportNoShow: oc
+		.route({
+			method: "POST",
+			path: "/bookings/{id}/no-show",
+			summary: "Report driver no-show",
+			description:
+				"Release a driver who missed the no-show SLA, log a penalty flag, and reassign the booking",
+			tags: ["Bookings"],
+		})
+		.input(ReportNoShowSchema)
+		.output(ReportNoShowResponseSchema),
 }
