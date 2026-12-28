@@ -65,9 +65,9 @@ GoRouter appRouter(Ref ref) {
         return isOnOnboarding ? null : AppRoutes.onboarding;
       }
 
-      // 2. Keep onboarding directly accessible while its pages are being built.
+      // 2. Onboarding done → leave onboarding for home or login
       if (isOnOnboarding) {
-        return null;
+        return isAuthenticated ? AppRoutes.home : AppRoutes.login;
       }
 
       // 3. Not authenticated → force login (except register)
