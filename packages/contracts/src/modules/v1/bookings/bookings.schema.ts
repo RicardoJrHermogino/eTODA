@@ -68,6 +68,8 @@ export const CreateBookingSchema = z.object({
 	pickupLng: LongitudeSchema,
 	destinationLat: LatitudeSchema,
 	destinationLng: LongitudeSchema,
+	fromZone: z.string().trim().max(120).optional(),
+	toZone: z.string().trim().max(120).optional(),
 })
 
 export type CreateBookingInput = z.infer<typeof CreateBookingSchema>
@@ -93,14 +95,61 @@ export const CancelBookingSchema = z.object({
 
 export type CancelBookingInput = z.infer<typeof CancelBookingSchema>
 
+export const DriverQueueEffectSchema = z.enum(["none", "restored_front", "sent_to_end"])
+export type DriverQueueEffect = z.infer<typeof DriverQueueEffectSchema>
+
 export const CancelBookingResponseSchema = z.object({
 	booking: BookingSchema,
-	driverQueueEffect: z.enum(["none", "restored_front", "sent_to_end"]),
+	driverQueueEffect: DriverQueueEffectSchema,
 	driverMessage: z.string(),
 })
+
+export type CancelBookingResponse = z.infer<typeof CancelBookingResponseSchema>
+
+export const ReportNoShowSchema = z.object({
+	id: z.coerce.number().int().positive(),
+	reason: z.string().trim().min(3).max(500).optional(),
+})
+
+export type ReportNoShowInput = z.infer<typeof ReportNoShowSchema>
+
+export const ReportNoShowResponseSchema = z.object({
+	booking: BookingSchema,
+	penalizedDriverId: z.number().int().positive(),
+	penaltyId: z.number().int().positive(),
+})
+
+export type ReportNoShowResponse = z.infer<typeof ReportNoShowResponseSchema>
+
+export const BookingScopeSchema = z.enum(["passenger", "driver", "toda"])
+export type BookingScope = z.infer<typeof BookingScopeSchema>
 
 export const ListBookingsQuerySchema = z.object({
 	todaId: z.coerce.number().int().positive().optional(),
 	status: BookingStatusSchema.optional(),
+	scope: BookingScopeSchema.optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(25),
+	offset: z.coerce.number().int().min(0).default(0),
+})
+
+export type ListBookingsQuery = z.infer<typeof ListBookingsQuerySchema>
+
+export const BookingHistoryQuerySchema = z.object({
+	role: z.enum(["passenger", "driver"]),
+	status: BookingStatusSchema.optional(),
+	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(100).default(25),
 })
+
+export type BookingHistoryQuery = z.infer<typeof BookingHistoryQuerySchema>
+
+export const BookingHistoryResponseSchema = z.object({
+	items: z.array(BookingSchema),
+	page: z.number().int().positive(),
+	limit: z.number().int().positive(),
+	total: z.number().int().nonnegative(),
+	hasMore: z.boolean(),
+	completedEarnings: z.number().nonnegative().nullable(),
+})
+
+export type BookingHistoryResponse = z.infer<typeof BookingHistoryResponseSchema>
