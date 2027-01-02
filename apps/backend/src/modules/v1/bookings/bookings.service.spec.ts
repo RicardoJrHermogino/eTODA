@@ -19,6 +19,7 @@ jest.mock("drizzle-orm", () => {
 		isNull: (c: unknown) => (r: Row) => (r[col(c)] ?? null) === null,
 		inArray: (c: unknown, vs: unknown[]) => (r: Row) => vs.includes(r[col(c)]),
 		lte: (c: unknown, v: Date) => (r: Row) => (r[col(c)] as Date) <= v,
+		gte: (c: unknown, v: Date) => (r: Row) => (r[col(c)] as Date) >= v,
 		and:
 			(...ps: Predicate[]) =>
 			(r: Row) =>
@@ -385,5 +386,28 @@ describe("BookingsService", () => {
 		expect(second.items.map(b => b.id)).toEqual([1])
 		expect(second.hasMore).toBe(false)
 		expect(second.completedEarnings).toBe(90)
+	})
+
+	it("scopes officer trip history to owned TODAs and applies filters", async () => {
+		mockStore.todas = [
+			{ id: 1, status: "approved", applicantUserId: "o1", settings: { cancelRestoreSec: 120 } },
+			{ id: 2, status: "approved", applicantUserId: "o2", settings: { cancelRestoreSec: 120 } },
+		]
+		mockStore.bookings = [
+			booking({ id: 1, todaId: 1, terminalId: 5, assignedDriverId: 10, status: "completed" }),
+			booking({ id: 2, todaId: 1, terminalId: 9, assignedDriverId: 11, status: "cancelled" }),
+			booking({ id: 3, todaId: 2, terminalId: 5, assignedDriverId: 10, status: "completed" }),
+		]
+
+		const page = await service.tripHistory(
+			{ terminalId: 5, status: "completed", page: 1, limit: 25 },
+			{ userId: "o1", isAdmin: false }
+		)
+		expect(page.items.map(b => b.id)).toEqual([1])
+		expect(page.total).toBe(1)
+
+		await expect(
+			service.tripHistory({ todaId: 2, page: 1, limit: 25 }, { userId: "o1", isAdmin: false })
+		).rejects.toBeInstanceOf(ForbiddenException)
 	})
 })

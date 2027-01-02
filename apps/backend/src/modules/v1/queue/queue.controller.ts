@@ -11,7 +11,7 @@ import { RequireApprovedDriver } from "@/shared/decorators/require-approved-driv
 import { RequirePermissions } from "@/shared/decorators/require-permissions.decorator"
 import { DriverApprovedGuard } from "@/shared/guards/driver-approved.guard"
 
-import { QueueService } from "./queue.service"
+import { QueueService, type QueueActor } from "./queue.service"
 
 @Controller()
 export class QueueController {
@@ -22,9 +22,17 @@ export class QueueController {
 
 	@RequirePermissions("queue:read")
 	@Implement(v1.queue.list)
-	async listQueue() {
+	async listQueue(@Session() session?: UserSession) {
 		return implement(v1.queue.list).handler(async ({ input }) => {
-			return this.queueService.getQueue(input.terminalId)
+			return this.queueService.getQueueFor(input.terminalId, await this.actor(session))
+		})
+	}
+
+	@RequirePermissions("queue:manage")
+	@Implement(v1.queue.snapshot)
+	async getSnapshot(@Session() session?: UserSession) {
+		return implement(v1.queue.snapshot).handler(async ({ input }) => {
+			return this.queueService.getSnapshot(input.terminalId, await this.actor(session))
 		})
 	}
 
@@ -70,11 +78,19 @@ export class QueueController {
 		})
 	}
 
-	@RequirePermissions("queue:read")
+	@RequirePermissions("queue:manage")
 	@Implement(v1.queue.auditLogs)
-	async listAuditLogs() {
+	async listAuditLogs(@Session() session?: UserSession) {
 		return implement(v1.queue.auditLogs).handler(async ({ input }) => {
-			return this.queueService.listAuditLogs(input)
+			return this.queueService.listAuditLogs(input, await this.actor(session))
 		})
+	}
+
+	private async actor(session?: UserSession): Promise<QueueActor> {
+		const userId = session?.user?.id
+		if (!userId) {
+			throw new UnauthorizedException("Authentication required")
+		}
+		return { userId, isAdmin: await this.rbacService.hasRole(userId, ADMIN_ROLE) }
 	}
 }

@@ -8,7 +8,7 @@ import {
 	type OnModuleDestroy,
 	type OnModuleInit,
 } from "@nestjs/common"
-import { and, count, desc, eq, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm"
 
 import type {
 	Booking,
@@ -22,6 +22,8 @@ import type {
 	ReportNoShowResponse,
 	RespondBookingInput,
 	TransitionBookingInput,
+	TripHistoryQuery,
+	TripHistoryResponse,
 } from "@repo/contracts"
 import {
 	bookingDispatchAttempts,
@@ -186,6 +188,53 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 			hasMore: page * limit < total,
 			completedEarnings,
 		}
+	}
+
+	async tripHistory(query: TripHistoryQuery, actor: BookingActor): Promise<TripHistoryResponse> {
+		const page = query.page ?? 1
+		const limit = query.limit ?? 25
+		if (query.from && query.to && query.from > query.to) {
+			throw new BadRequestException("'from' must be earlier than 'to'")
+		}
+
+		const conditions: SQL[] = []
+		if (!actor.isAdmin) {
+			const owned = await db
+				.select({ id: todas.id })
+				.from(todas)
+				.where(eq(todas.applicantUserId, actor.userId))
+			const ownedIds = owned.map(row => row.id)
+			if (query.todaId !== undefined && !ownedIds.includes(query.todaId)) {
+				throw new ForbiddenException("Officers can only view trips for their own TODA")
+			}
+			if (ownedIds.length === 0) return { items: [], page, limit, total: 0, hasMore: false }
+			conditions.push(inArray(bookings.todaId, ownedIds))
+		}
+		if (query.todaId !== undefined) conditions.push(eq(bookings.todaId, query.todaId))
+		if (query.terminalId !== undefined) {
+			conditions.push(eq(bookings.terminalId, query.terminalId))
+		}
+		if (query.driverId !== undefined) {
+			conditions.push(eq(bookings.assignedDriverId, query.driverId))
+		}
+		if (query.status !== undefined) conditions.push(eq(bookings.status, query.status))
+		if (query.from !== undefined) conditions.push(gte(bookings.createdAt, query.from))
+		if (query.to !== undefined) conditions.push(lte(bookings.createdAt, query.to))
+
+		const where = conditions.length > 0 ? and(...conditions) : undefined
+		const [rows, [totals]] = await Promise.all([
+			db
+				.select()
+				.from(bookings)
+				.where(where)
+				.orderBy(desc(bookings.createdAt), desc(bookings.id))
+				.limit(limit)
+				.offset((page - 1) * limit),
+			db.select({ total: count() }).from(bookings).where(where),
+		])
+
+		const total = Number(totals?.total ?? 0)
+		return { items: rows.map(mapBooking), page, limit, total, hasMore: page * limit < total }
 	}
 
 	async get(id: number, actor: BookingActor): Promise<Booking> {

@@ -15,17 +15,11 @@ import type {
 	ToggleDriverOnlineInput,
 	UpdateDriverLocationInput,
 } from "@repo/contracts"
-import {
-	drivers,
-	notifications,
-	queueAuditLogs,
-	queueEntries,
-	todas,
-	users,
-} from "@repo/db/schema"
+import { drivers, notifications, todas, users } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
 import { sendTransactionalEmail } from "@/common/email/transactional-email"
+import { QueueService } from "@/modules/v1/queue/queue.service"
 
 function toNullableNumber(value: string | number | null | undefined): number | null {
 	if (value === null || value === undefined || value === "") return null
@@ -65,6 +59,8 @@ export interface ListDriversFilter {
 
 @Injectable()
 export class DriversService {
+	constructor(private readonly queueService: QueueService) {}
+
 	async list(
 		filter: ListDriversFilter,
 		requesterUserId: string,
@@ -206,7 +202,7 @@ export class DriversService {
 			.returning()
 
 		if (shouldForceOffline) {
-			await this.removeDriverFromQueue(existing.id, existing.todaId, reviewerUserId, input.status)
+			await this.queueService.removeDriver(existing.id, input.status, reviewerUserId)
 		}
 
 		const mapped = mapDriverRow(updated!)
@@ -257,35 +253,10 @@ export class DriversService {
 			.returning()
 
 		if (!input.isOnline) {
-			await this.removeDriverFromQueue(existing.id, existing.todaId, userId, "went_offline")
+			await this.queueService.removeDriver(existing.id, "went_offline", userId)
 		}
 
 		return mapDriverRow(updated!)
-	}
-
-	private async removeDriverFromQueue(
-		driverId: number,
-		todaId: number,
-		performedById: string,
-		reason: string
-	): Promise<void> {
-		const removedEntries = await db
-			.delete(queueEntries)
-			.where(eq(queueEntries.driverId, driverId))
-			.returning()
-
-		for (const entry of removedEntries) {
-			await db.insert(queueAuditLogs).values({
-				todaId,
-				terminalId: entry.terminalId ?? null,
-				driverId,
-				action: "removed_from_queue",
-				previousPosition: entry.position,
-				newPosition: null,
-				reason,
-				performedById,
-			})
-		}
 	}
 
 	private async notifyReviewOutcome(

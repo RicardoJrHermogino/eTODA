@@ -45,6 +45,14 @@ export class BookingsController {
 		})
 	}
 
+	@RequirePermissions("toda:manage")
+	@Implement(v1.bookings.tripHistory)
+	async tripHistory(@Session() session?: UserSession) {
+		return implement(v1.bookings.tripHistory).handler(async ({ input }) => {
+			return this.bookingsService.tripHistory(input, await this.actor(session))
+		})
+	}
+
 	@RequirePermissions("booking:read")
 	@Implement(v1.bookings.get)
 	async get(@Session() session?: UserSession) {

@@ -1,5 +1,10 @@
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common"
 
+import { sendTransactionalEmail } from "@/common/email/transactional-email"
+import type { QueueService } from "@/modules/v1/queue/queue.service"
+
+import { DriversService } from "./drivers.service"
+
 const mockSelect = jest.fn()
 const mockInsert = jest.fn()
 const mockUpdate = jest.fn()
@@ -40,9 +45,6 @@ jest.mock("@/common/email/transactional-email", () => ({
 	sendTransactionalEmail: jest.fn().mockResolvedValue({ sent: false, mode: "dev-fallback" }),
 }))
 
-import { sendTransactionalEmail } from "@/common/email/transactional-email"
-import { DriversService } from "./drivers.service"
-
 function makeDriverRow(overrides: Record<string, unknown> = {}) {
 	const now = new Date("2026-12-23T08:00:00.000Z")
 	return {
@@ -71,10 +73,12 @@ function makeDriverRow(overrides: Record<string, unknown> = {}) {
 
 describe("DriversService", () => {
 	let service: DriversService
+	let removeDriver: jest.Mock
 
 	beforeEach(() => {
 		jest.clearAllMocks()
-		service = new DriversService()
+		removeDriver = jest.fn().mockResolvedValue(null)
+		service = new DriversService({ removeDriver } as unknown as QueueService)
 	})
 
 	describe("register", () => {
@@ -176,31 +180,11 @@ describe("DriversService", () => {
 					}),
 				}),
 			})
-			mockDelete.mockReturnValueOnce({
-				where: () => ({
-					returning: () => Promise.resolve([{ id: 55, terminalId: 2, position: 1 }]),
-				}),
-			})
-			const auditValuesMock = jest.fn().mockResolvedValue([])
-			mockInsert.mockReturnValueOnce({
-				values: auditValuesMock,
-			})
-
 			const res = await service.review({ id: 10, status: "suspended" }, "admin-1", true)
 
 			expect(res.status).toBe("suspended")
 			expect(res.isOnline).toBe(false)
-			expect(mockDelete).toHaveBeenCalledTimes(1)
-			expect(auditValuesMock).toHaveBeenCalledWith(
-				expect.objectContaining({
-					driverId: 10,
-					todaId: 1,
-					terminalId: 2,
-					previousPosition: 1,
-					action: "removed_from_queue",
-					reason: "suspended",
-				})
-			)
+			expect(removeDriver).toHaveBeenCalledWith(10, "suspended", "admin-1")
 		})
 
 		it("sends Resend email and inserts in-app notification on approval", async () => {
@@ -295,16 +279,10 @@ describe("DriversService", () => {
 					}),
 				}),
 			})
-			mockDelete.mockReturnValueOnce({
-				where: () => ({
-					returning: () => Promise.resolve([]),
-				}),
-			})
-
 			const res = await service.toggleOnline("driver-user-1", { isOnline: false })
 
 			expect(res.isOnline).toBe(false)
-			expect(mockDelete).toHaveBeenCalledTimes(1)
+			expect(removeDriver).toHaveBeenCalledWith(10, "went_offline", "driver-user-1")
 		})
 	})
 })

@@ -5,9 +5,15 @@ import {
 	Injectable,
 	NotFoundException,
 } from "@nestjs/common"
-import { and, asc, desc, eq, inArray, isNull, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm"
 
-import type { JoinQueueInput, OverrideQueueInput, QueueAuditLog, QueueEntry } from "@repo/contracts"
+import type {
+	JoinQueueInput,
+	OverrideQueueInput,
+	QueueAuditLog,
+	QueueEntry,
+	QueueSnapshot,
+} from "@repo/contracts"
 import {
 	bookingDispatchAttempts,
 	bookings,
@@ -17,6 +23,7 @@ import {
 	queueEntries,
 	terminals,
 	todas,
+	users,
 	type BookingStatus,
 } from "@repo/db/schema"
 
@@ -47,7 +54,16 @@ export interface ListQueueAuditLogsFilter {
 	todaId?: number
 	terminalId?: number
 	driverId?: number
+	action?: string
+	from?: Date
+	to?: Date
 	limit?: number
+	offset?: number
+}
+
+export interface QueueActor {
+	userId: string
+	isAdmin: boolean
 }
 
 /**
@@ -125,6 +141,77 @@ export class QueueService {
 		}))
 	}
 
+	/** Live queue for a caller who belongs to or manages the terminal's TODA. */
+	async getQueueFor(terminalId: number, actor: QueueActor): Promise<QueueEntry[]> {
+		const terminal = await this.findTerminal(terminalId)
+		if (!actor.isAdmin) {
+			const [driver] = await db
+				.select({ todaId: drivers.todaId })
+				.from(drivers)
+				.where(eq(drivers.userId, actor.userId))
+				.limit(1)
+			if (driver?.todaId !== terminal.todaId) {
+				await this.assertManagesToda(terminal.todaId, actor)
+			}
+		}
+		return this.getQueue(terminalId)
+	}
+
+	async getSnapshot(terminalId: number, actor: QueueActor): Promise<QueueSnapshot> {
+		const terminal = await this.findTerminal(terminalId)
+		await this.assertManagesToda(terminal.todaId, actor)
+
+		const rows = await db
+			.select({
+				entry: queueEntries,
+				driverName: users.name,
+				tricycleNumber: drivers.tricycleNumber,
+				isOnline: drivers.isOnline,
+			})
+			.from(queueEntries)
+			.innerJoin(drivers, eq(queueEntries.driverId, drivers.id))
+			.innerJoin(users, eq(drivers.userId, users.id))
+			.where(and(eq(queueEntries.terminalId, terminalId), eq(queueEntries.isActive, true)))
+			.orderBy(asc(queueEntries.position))
+
+		return {
+			terminalId: terminal.id,
+			todaId: terminal.todaId,
+			terminalName: terminal.name,
+			isActive: terminal.isActive,
+			entries: rows.map((row, idx) => ({
+				...mapQueueEntry(row.entry),
+				position: idx + 1,
+				driverName: row.driverName,
+				tricycleNumber: row.tricycleNumber,
+				isOnline: row.isOnline,
+			})),
+			generatedAt: new Date(),
+		}
+	}
+
+	private async findTerminal(terminalId: number) {
+		const [terminal] = await db
+			.select()
+			.from(terminals)
+			.where(eq(terminals.id, terminalId))
+			.limit(1)
+		if (!terminal) throw new NotFoundException(`Terminal #${terminalId} not found`)
+		return terminal
+	}
+
+	private async assertManagesToda(todaId: number, actor: QueueActor): Promise<void> {
+		if (actor.isAdmin) return
+		const [toda] = await db
+			.select({ applicantUserId: todas.applicantUserId })
+			.from(todas)
+			.where(eq(todas.id, todaId))
+			.limit(1)
+		if (toda?.applicantUserId !== actor.userId) {
+			throw new ForbiddenException("You can only access queues for your own TODA")
+		}
+	}
+
 	async joinQueue(userId: string, input: JoinQueueInput): Promise<QueueEntry> {
 		const [driver] = await db.select().from(drivers).where(eq(drivers.userId, userId)).limit(1)
 		if (!driver) {
@@ -198,6 +285,20 @@ export class QueueService {
 				throw new ConflictException({
 					code: "ALREADY_IN_QUEUE",
 					message: "Driver is already in this terminal queue",
+				})
+			}
+
+			const [elsewhere] = await tx
+				.select({ terminalId: queueEntries.terminalId })
+				.from(queueEntries)
+				.where(and(eq(queueEntries.todaId, terminal.todaId), eq(queueEntries.driverId, driver.id)))
+				.limit(1)
+
+			if (elsewhere) {
+				throw new ConflictException({
+					code: "ALREADY_IN_QUEUE",
+					message: "Driver is already queued at another terminal",
+					terminalId: elsewhere.terminalId,
 				})
 			}
 
@@ -673,6 +774,68 @@ export class QueueService {
 		})
 	}
 
+	/** Removes a driver from whichever terminal queue they are in and closes the gap. */
+	async removeDriver(
+		driverId: number,
+		reason: string,
+		performedById?: string | null
+	): Promise<QueueEntry | null> {
+		const [current] = await db
+			.select()
+			.from(queueEntries)
+			.where(eq(queueEntries.driverId, driverId))
+			.limit(1)
+		if (!current) return null
+
+		return db.transaction(async tx => {
+			if (current.terminalId !== null) {
+				await tx
+					.select({ id: terminals.id })
+					.from(terminals)
+					.where(eq(terminals.id, current.terminalId))
+					.for("update")
+			}
+
+			const [removed] = await tx
+				.delete(queueEntries)
+				.where(eq(queueEntries.id, current.id))
+				.returning()
+			if (!removed) return null
+
+			if (removed.terminalId !== null) {
+				const remaining = await tx
+					.select()
+					.from(queueEntries)
+					.where(
+						and(eq(queueEntries.terminalId, removed.terminalId), eq(queueEntries.isActive, true))
+					)
+					.orderBy(asc(queueEntries.position))
+				const now = new Date()
+				for (let i = 0; i < remaining.length; i++) {
+					if (remaining[i]!.position !== i + 1) {
+						await tx
+							.update(queueEntries)
+							.set({ position: i + 1, updatedAt: now })
+							.where(eq(queueEntries.id, remaining[i]!.id))
+					}
+				}
+			}
+
+			await tx.insert(queueAuditLogs).values({
+				todaId: removed.todaId,
+				terminalId: removed.terminalId ?? null,
+				driverId,
+				action: "removed_from_queue",
+				previousPosition: removed.position,
+				newPosition: null,
+				reason,
+				performedById: performedById ?? null,
+			})
+
+			return mapQueueEntry(removed)
+		})
+	}
+
 	async overridePosition(
 		input: OverrideQueueInput,
 		officerUserId: string,
@@ -779,9 +942,27 @@ export class QueueService {
 		})
 	}
 
-	async listAuditLogs(filter: ListQueueAuditLogsFilter): Promise<QueueAuditLog[]> {
+	async listAuditLogs(
+		filter: ListQueueAuditLogsFilter,
+		actor: QueueActor
+	): Promise<QueueAuditLog[]> {
 		const conditions: SQL[] = []
+		if (!actor.isAdmin) {
+			const owned = await db
+				.select({ id: todas.id })
+				.from(todas)
+				.where(eq(todas.applicantUserId, actor.userId))
+			const ownedIds = owned.map(row => row.id)
+			if (filter.todaId !== undefined && !ownedIds.includes(filter.todaId)) {
+				throw new ForbiddenException("Officers can only view audit logs for their own TODA")
+			}
+			if (ownedIds.length === 0) return []
+			conditions.push(inArray(queueAuditLogs.todaId, ownedIds))
+		}
 		if (filter.todaId !== undefined) conditions.push(eq(queueAuditLogs.todaId, filter.todaId))
+		if (filter.action !== undefined) conditions.push(eq(queueAuditLogs.action, filter.action))
+		if (filter.from !== undefined) conditions.push(gte(queueAuditLogs.createdAt, filter.from))
+		if (filter.to !== undefined) conditions.push(lte(queueAuditLogs.createdAt, filter.to))
 		if (filter.terminalId !== undefined) {
 			conditions.push(eq(queueAuditLogs.terminalId, filter.terminalId))
 		}
@@ -791,19 +972,13 @@ export class QueueService {
 
 		const limit = Math.min(Math.max(filter.limit ?? 50, 1), 200)
 
-		const rows =
-			conditions.length > 0
-				? await db
-						.select()
-						.from(queueAuditLogs)
-						.where(and(...conditions))
-						.orderBy(desc(queueAuditLogs.createdAt))
-						.limit(limit)
-				: await db
-						.select()
-						.from(queueAuditLogs)
-						.orderBy(desc(queueAuditLogs.createdAt))
-						.limit(limit)
+		const rows = await db
+			.select()
+			.from(queueAuditLogs)
+			.where(conditions.length > 0 ? and(...conditions) : undefined)
+			.orderBy(desc(queueAuditLogs.createdAt), desc(queueAuditLogs.id))
+			.limit(limit)
+			.offset(filter.offset ?? 0)
 
 		return rows.map(mapQueueAuditLog)
 	}
