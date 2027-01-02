@@ -203,7 +203,7 @@ async function seedDatabase() {
 		"platform:manage": "Manage platform configuration",
 		"toda:read": "View TODA profiles and status",
 		"toda:create": "Submit TODA registration applications",
-		"toda:manage": "Approve, reject, and manage TODAs",
+		"toda:manage": "Manage TODA settings, terminals, and fares",
 		"toda:*": "All TODA management actions",
 		"driver:read": "View driver roster and profiles",
 		"driver:manage": "Approve, suspend, and manage drivers",
@@ -241,6 +241,7 @@ async function seedDatabase() {
 	const rolePermissionNames: Partial<Record<RoleName, PermissionName[]>> = {
 		Officer: [
 			"toda:read",
+			"toda:manage",
 			"driver:*",
 			"queue:*",
 			"booking:*",
@@ -250,7 +251,14 @@ async function seedDatabase() {
 			"report:read",
 			"report:export",
 		],
-		Driver: ["queue:read", "booking:read", "booking:manage", "attendance:read", "dues:read", "announcement:read"],
+		Driver: [
+			"queue:read",
+			"booking:read",
+			"booking:manage",
+			"attendance:read",
+			"dues:read",
+			"announcement:read",
+		],
 		Passenger: ["booking:read", "booking:create", "announcement:read"],
 	}
 
