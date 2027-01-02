@@ -2,9 +2,11 @@ import {
 	BadRequestException,
 	ConflictException,
 	ForbiddenException,
+	Inject,
 	Injectable,
 	Logger,
 	NotFoundException,
+	Optional,
 	type OnModuleDestroy,
 	type OnModuleInit,
 } from "@nestjs/common"
@@ -40,6 +42,11 @@ import {
 } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
+import {
+	driverChannel,
+	REALTIME_PUBLISHER,
+	type RealtimePublisher,
+} from "@/common/realtime/realtime.types"
 import { FaresService } from "@/modules/v1/fares/fares.service"
 import { QueueService } from "@/modules/v1/queue/queue.service"
 
@@ -105,7 +112,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 	constructor(
 		private readonly dispatchService: DispatchService,
 		private readonly queueService: QueueService,
-		private readonly faresService: FaresService
+		private readonly faresService: FaresService,
+		@Optional() @Inject(REALTIME_PUBLISHER) private readonly realtime?: RealtimePublisher
 	) {}
 
 	onModuleInit(): void {
@@ -343,7 +351,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 			throw error
 		}
 
-		return mapBooking(await this.findBooking(created!.id))
+		const latest = mapBooking(await this.findBooking(created!.id))
+		await this.emitBookingStatus(latest)
+		return latest
 	}
 
 	async respond(input: RespondBookingInput, userId: string, now = new Date()): Promise<Booking> {
@@ -370,7 +380,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 
 		if (input.action !== "accept") {
 			await this.releaseAndRedispatch(booking, driver.id, "pass", userId, now)
-			return mapBooking(await this.findBooking(booking.id))
+			const passed = mapBooking(await this.findBooking(booking.id))
+			await this.emitBookingStatus(passed)
+			return passed
 		}
 
 		assertTransition(booking.status, "accepted")
@@ -399,7 +411,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 			{ bookingId: booking.id, status: "accepted", driverId: driver.id }
 		)
 
-		return mapBooking(updated)
+		const accepted = mapBooking(updated)
+		await this.emitBookingStatus(accepted)
+		return accepted
 	}
 
 	async transition(
@@ -433,10 +447,17 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 		}
 
 		if (input.status === "completed") {
-			await this.dispatchService.activatePostTripWindow(driver.id, booking.todaId, now)
+			const until = await this.dispatchService.activatePostTripWindow(
+				driver.id,
+				booking.todaId,
+				now
+			)
+			await this.realtime?.publishPostTrip(driver.id, until)
 		}
 
-		return mapBooking(updated)
+		const transitioned = mapBooking(updated)
+		await this.emitBookingStatus(transitioned)
+		return transitioned
 	}
 
 	async cancel(
@@ -532,11 +553,13 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 			})
 		}
 
-		return {
+		const cancelled = {
 			booking: mapBooking(updated),
 			driverQueueEffect: decision.effect,
 			driverMessage: decision.message,
 		}
+		await this.realtime?.publishBookingCancelled(booking.id, driver?.id ?? null, cancelled)
+		return cancelled
 	}
 
 	async reportNoShow(
@@ -681,6 +704,14 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 				{ bookingId, status: "assigned", expiresAt: result.timeoutAt.toISOString() }
 			)
 		}
+		const assigned = mapBooking(await this.findBooking(bookingId))
+		await this.realtime?.publishBookingAssigned({
+			bookingId,
+			driverId: result.driverId,
+			expiresAt: result.timeoutAt,
+			booking: assigned,
+		})
+		await this.emitBookingStatus(assigned)
 
 		if (this.sweeper) {
 			const delay = Math.max(0, result.timeoutAt.getTime() - Date.now())
@@ -951,5 +982,16 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 		data: Record<string, unknown>
 	): Promise<void> {
 		await db.insert(notifications).values({ userId, type: "booking", title, body, data })
+	}
+
+	private async emitBookingStatus(booking: Booking): Promise<void> {
+		await this.realtime?.publishBookingStatus(booking.id, booking)
+		if (booking.assignedDriverId) {
+			await this.realtime?.publish(
+				driverChannel(booking.assignedDriverId),
+				"booking.status_changed",
+				booking
+			)
+		}
 	}
 }

@@ -2,8 +2,10 @@ import {
 	BadRequestException,
 	ConflictException,
 	ForbiddenException,
+	Inject,
 	Injectable,
 	NotFoundException,
+	Optional,
 } from "@nestjs/common"
 import { and, asc, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm"
 
@@ -28,6 +30,7 @@ import {
 } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
+import { REALTIME_PUBLISHER, type RealtimePublisher } from "@/common/realtime/realtime.types"
 import { GeofenceService } from "@/modules/v1/terminals/geofence.service"
 
 export const ACTIVE_BOOKING_STATUSES: readonly BookingStatus[] = [
@@ -126,7 +129,15 @@ function mapQueueAuditLog(row: typeof queueAuditLogs.$inferSelect): QueueAuditLo
 
 @Injectable()
 export class QueueService {
-	constructor(private readonly geofenceService: GeofenceService) {}
+	constructor(
+		private readonly geofenceService: GeofenceService,
+		@Optional() @Inject(REALTIME_PUBLISHER) private readonly realtime?: RealtimePublisher
+	) {}
+
+	private async emitQueueUpdated(terminalId: number | null | undefined): Promise<void> {
+		if (!terminalId || !this.realtime) return
+		await this.realtime.publishQueueUpdated(terminalId)
+	}
 
 	async getQueue(terminalId: number): Promise<QueueEntry[]> {
 		const rows = await db
@@ -266,7 +277,7 @@ export class QueueService {
 
 		const now = new Date()
 
-		return db.transaction(async tx => {
+		const created = await db.transaction(async tx => {
 			// Lock terminal row to serialize concurrent joins/assignments on this pilahan
 			await tx
 				.select({ id: terminals.id })
@@ -341,6 +352,9 @@ export class QueueService {
 
 			return mapQueueEntry(created!)
 		})
+		this.realtime?.touchDriver(created.driverId)
+		await this.emitQueueUpdated(created.terminalId)
+		return created
 	}
 
 	async leaveQueue(userId: string, terminalId: number): Promise<{ success: boolean }> {
@@ -349,7 +363,7 @@ export class QueueService {
 			throw new NotFoundException("Driver profile not found")
 		}
 
-		return db.transaction(async tx => {
+		const result = await db.transaction(async tx => {
 			await tx
 				.select({ id: terminals.id })
 				.from(terminals)
@@ -394,6 +408,8 @@ export class QueueService {
 
 			return { success: true }
 		})
+		await this.emitQueueUpdated(terminalId)
+		return result
 	}
 
 	/**
@@ -408,7 +424,7 @@ export class QueueService {
 	): Promise<QueueAssignmentResult | null> {
 		const excludeSet = new Set(options.excludeDriverIds ?? [])
 
-		return db.transaction(async tx => {
+		const assignment = await db.transaction(async tx => {
 			const [terminal] = await tx
 				.select()
 				.from(terminals)
@@ -504,6 +520,8 @@ export class QueueService {
 				timeoutAt,
 			}
 		})
+		if (assignment) await this.emitQueueUpdated(assignment.terminalId)
+		return assignment
 	}
 
 	async handleReject(
@@ -625,7 +643,7 @@ export class QueueService {
 	}): Promise<QueueEntry> {
 		const { terminalId, driverId, bookingId } = input
 
-		return db.transaction(async tx => {
+		const placed = await db.transaction(async tx => {
 			const [terminal] = await tx
 				.select()
 				.from(terminals)
@@ -686,6 +704,8 @@ export class QueueService {
 
 			return placed
 		})
+		await this.emitQueueUpdated(terminalId)
+		return placed
 	}
 
 	async restoreDriverToFront(
@@ -695,7 +715,7 @@ export class QueueService {
 		reason: string,
 		performedById?: string
 	): Promise<QueueEntry> {
-		return db.transaction(async tx => {
+		const restored = await db.transaction(async tx => {
 			const [terminal] = await tx
 				.select()
 				.from(terminals)
@@ -772,6 +792,8 @@ export class QueueService {
 
 			return mapQueueEntry(inserted!)
 		})
+		await this.emitQueueUpdated(terminalId)
+		return restored
 	}
 
 	/** Removes a driver from whichever terminal queue they are in and closes the gap. */
@@ -787,7 +809,7 @@ export class QueueService {
 			.limit(1)
 		if (!current) return null
 
-		return db.transaction(async tx => {
+		const removed = await db.transaction(async tx => {
 			if (current.terminalId !== null) {
 				await tx
 					.select({ id: terminals.id })
@@ -834,6 +856,8 @@ export class QueueService {
 
 			return mapQueueEntry(removed)
 		})
+		await this.emitQueueUpdated(removed?.terminalId)
+		return removed
 	}
 
 	async overridePosition(
@@ -867,7 +891,7 @@ export class QueueService {
 			throw new BadRequestException("newPosition is required when action is 'reorder'")
 		}
 
-		return db.transaction(async tx => {
+		const updated = await db.transaction(async tx => {
 			await tx
 				.select({ id: terminals.id })
 				.from(terminals)
@@ -940,6 +964,8 @@ export class QueueService {
 
 			return reordered.map(mapQueueEntry)
 		})
+		await this.emitQueueUpdated(terminal.id)
+		return updated
 	}
 
 	async listAuditLogs(

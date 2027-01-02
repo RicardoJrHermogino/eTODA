@@ -2,8 +2,10 @@ import {
 	BadRequestException,
 	ConflictException,
 	ForbiddenException,
+	Inject,
 	Injectable,
 	NotFoundException,
+	Optional,
 } from "@nestjs/common"
 import { and, desc, eq, inArray, type SQL } from "drizzle-orm"
 
@@ -19,6 +21,7 @@ import { drivers, notifications, todas, users } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
 import { sendTransactionalEmail } from "@/common/email/transactional-email"
+import { REALTIME_PUBLISHER, type RealtimePublisher } from "@/common/realtime/realtime.types"
 import { QueueService } from "@/modules/v1/queue/queue.service"
 
 function toNullableNumber(value: string | number | null | undefined): number | null {
@@ -59,7 +62,10 @@ export interface ListDriversFilter {
 
 @Injectable()
 export class DriversService {
-	constructor(private readonly queueService: QueueService) {}
+	constructor(
+		private readonly queueService: QueueService,
+		@Optional() @Inject(REALTIME_PUBLISHER) private readonly realtime?: RealtimePublisher
+	) {}
 
 	async list(
 		filter: ListDriversFilter,
@@ -232,6 +238,7 @@ export class DriversService {
 			.where(eq(drivers.id, existing.id))
 			.returning()
 
+		this.realtime?.touchDriver(existing.id)
 		return mapDriverRow(updated!)
 	}
 
