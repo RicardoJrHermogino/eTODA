@@ -1,6 +1,8 @@
 import {
 	ForbiddenException,
+	Inject,
 	Injectable,
+	Optional,
 	UnauthorizedException,
 	type CanActivate,
 	type ExecutionContext,
@@ -21,6 +23,8 @@ export interface ApprovedDriverRecord {
 }
 
 export type DriverLookupFn = (userId: string) => Promise<ApprovedDriverRecord | null>
+
+export const DRIVER_LOOKUP = Symbol("DRIVER_LOOKUP")
 
 async function defaultDriverLookup(userId: string): Promise<ApprovedDriverRecord | null> {
 	const [driver] = await db
@@ -47,7 +51,7 @@ export class DriverApprovedGuard implements CanActivate {
 
 	constructor(
 		private readonly reflector: Reflector,
-		lookupDriver?: DriverLookupFn
+		@Optional() @Inject(DRIVER_LOOKUP) lookupDriver?: DriverLookupFn
 	) {
 		this.lookupDriver = lookupDriver ?? defaultDriverLookup
 	}
