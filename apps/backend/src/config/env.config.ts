@@ -37,6 +37,10 @@ export const env = createEnv({
 		R2_SECRET_ACCESS_KEY: z.string().optional(),
 		R2_BUCKET_NAME: z.string().optional(),
 		R2_PUBLIC_URL: z.string().url().optional(),
+
+		// Upstash Redis REST (optional; fans realtime events across backend instances)
+		UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+		UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
 	},
 	runtimeEnv: process.env,
 	skipValidation: !!process.env.CI || process.env.npm_lifecycle_event === "lint",

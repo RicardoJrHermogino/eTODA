@@ -12,6 +12,7 @@ import { RbacGuard } from "@/shared/guards/rbac.guard"
 
 import { ORPCCommonModule } from "./common/orpc/orpc.module"
 import { RbacModule } from "./common/rbac/rbac.module"
+import { RealtimeModule } from "./common/realtime/realtime.module"
 import { StorageModule } from "./common/storage/storage.module"
 import { env } from "./config/env.config"
 
@@ -31,6 +32,8 @@ import { env } from "./config/env.config"
 		RbacModule,
 		// Object storage (Cloudflare R2)
 		StorageModule,
+		// SSE queue/booking fan-out
+		RealtimeModule,
 		// Versioned modules
 		V1Module,
 	],
