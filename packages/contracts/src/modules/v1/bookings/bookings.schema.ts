@@ -153,3 +153,22 @@ export const BookingHistoryResponseSchema = z.object({
 })
 
 export type BookingHistoryResponse = z.infer<typeof BookingHistoryResponseSchema>
+
+export const TripHistoryQuerySchema = z.object({
+	todaId: z.coerce.number().int().positive().optional(),
+	terminalId: z.coerce.number().int().positive().optional(),
+	driverId: z.coerce.number().int().positive().optional(),
+	status: BookingStatusSchema.optional(),
+	from: z.coerce.date().optional(),
+	to: z.coerce.date().optional(),
+	page: z.coerce.number().int().min(1).default(1),
+	limit: z.coerce.number().int().min(1).max(100).default(25),
+})
+
+export type TripHistoryQuery = z.infer<typeof TripHistoryQuerySchema>
+
+export const TripHistoryResponseSchema = BookingHistoryResponseSchema.omit({
+	completedEarnings: true,
+})
+
+export type TripHistoryResponse = z.infer<typeof TripHistoryResponseSchema>

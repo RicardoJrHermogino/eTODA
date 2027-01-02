@@ -44,10 +44,18 @@ export const TerminalIdSchema = z.object({
 	id: z.coerce.number().int().positive(),
 })
 
+/** Query-string boolean that treats "false" and "0" as false. */
+export const QueryBooleanSchema = z.union([
+	z.boolean(),
+	z.enum(["true", "false", "1", "0"]).transform(val => val === "true" || val === "1"),
+])
+
 export const ListTerminalsQuerySchema = z.object({
 	todaId: z.coerce.number().int().positive().optional(),
-	activeOnly: z.coerce.boolean().optional(),
+	activeOnly: QueryBooleanSchema.optional(),
 })
+
+export type ListTerminalsQuery = z.infer<typeof ListTerminalsQuerySchema>
 
 export const CreateTerminalSchema = z
 	.object({

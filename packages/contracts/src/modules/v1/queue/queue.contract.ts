@@ -9,6 +9,7 @@ import {
 	OverrideQueueSchema,
 	QueueAuditLogSchema,
 	QueueEntrySchema,
+	QueueSnapshotSchema,
 } from "./queue.schema.js"
 
 export const queueContract = {
@@ -22,6 +23,17 @@ export const queueContract = {
 		})
 		.input(GetTerminalQueueSchema)
 		.output(z.array(QueueEntrySchema)),
+
+	snapshot: oc
+		.route({
+			method: "GET",
+			path: "/queue/terminals/{terminalId}/snapshot",
+			summary: "Officer live queue snapshot",
+			description: "Retrieve the live terminal queue with driver details for officer controls",
+			tags: ["Queue"],
+		})
+		.input(GetTerminalQueueSchema)
+		.output(QueueSnapshotSchema),
 
 	join: oc
 		.route({

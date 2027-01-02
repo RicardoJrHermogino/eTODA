@@ -14,6 +14,8 @@ import {
 	ReportNoShowSchema,
 	RespondBookingSchema,
 	TransitionBookingSchema,
+	TripHistoryQuerySchema,
+	TripHistoryResponseSchema,
 } from "./bookings.schema.js"
 
 export const bookingsContract = {
@@ -38,6 +40,17 @@ export const bookingsContract = {
 		})
 		.input(BookingHistoryQuerySchema)
 		.output(BookingHistoryResponseSchema),
+
+	tripHistory: oc
+		.route({
+			method: "GET",
+			path: "/bookings/trips",
+			summary: "Officer trip history",
+			description: "Filter TODA trips by terminal, driver, status, and date range",
+			tags: ["Bookings"],
+		})
+		.input(TripHistoryQuerySchema)
+		.output(TripHistoryResponseSchema),
 
 	get: oc
 		.route({

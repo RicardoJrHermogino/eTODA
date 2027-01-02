@@ -68,5 +68,28 @@ export const ListQueueAuditLogsSchema = z.object({
 	todaId: z.coerce.number().int().positive().optional(),
 	terminalId: z.coerce.number().int().positive().optional(),
 	driverId: z.coerce.number().int().positive().optional(),
+	action: z.string().trim().min(1).max(64).optional(),
+	from: z.coerce.date().optional(),
+	to: z.coerce.date().optional(),
 	limit: z.coerce.number().int().min(1).max(200).default(50),
+	offset: z.coerce.number().int().min(0).default(0),
 })
+
+export type ListQueueAuditLogsQuery = z.infer<typeof ListQueueAuditLogsSchema>
+
+export const QueueSnapshotEntrySchema = QueueEntrySchema.extend({
+	driverName: z.string(),
+	tricycleNumber: z.string(),
+	isOnline: z.boolean(),
+})
+
+export const QueueSnapshotSchema = z.object({
+	terminalId: z.number().int().positive(),
+	todaId: z.number().int().positive(),
+	terminalName: z.string(),
+	isActive: z.boolean(),
+	entries: z.array(QueueSnapshotEntrySchema),
+	generatedAt: dateLike,
+})
+
+export type QueueSnapshot = z.infer<typeof QueueSnapshotSchema>

@@ -4,8 +4,13 @@ import { CancelBookingSchema, CreateBookingSchema } from "./bookings/bookings.sc
 import { RegisterDriverSchema, ReviewDriverSchema } from "./drivers/drivers.schema.js"
 import { FareEstimateRequestSchema } from "./fares/fares.schema.js"
 import { JoinQueueSchema, OverrideQueueSchema } from "./queue/queue.schema.js"
-import { CreateTerminalSchema } from "./terminals/terminals.schema.js"
-import { ReviewTodaSchema, TodaSettingsSchema } from "./todas/todas.schema.js"
+import { CreateTerminalSchema, ListTerminalsQuerySchema } from "./terminals/terminals.schema.js"
+import {
+	ReviewTodaSchema,
+	TodaSettingsPatchSchema,
+	TodaSettingsSchema,
+	UpdateTodaSettingsSchema,
+} from "./todas/todas.schema.js"
 
 describe("eTODA core v1 contract schemas", () => {
 	describe("TODAs", () => {
@@ -18,6 +23,15 @@ describe("eTODA core v1 contract schemas", () => {
 				cancelRestoreSec: 120,
 				offlineGraceSec: 180,
 			})
+		})
+
+		it("keeps omitted dispatch settings unset on partial updates", () => {
+			expect(TodaSettingsPatchSchema.parse({ acceptWindowSec: 30 })).toEqual({
+				acceptWindowSec: 30,
+			})
+			expect(
+				UpdateTodaSettingsSchema.parse({ id: 1, settings: { nearbyRadiusM: 500 } }).settings
+			).toEqual({ nearbyRadiusM: 500 })
 		})
 
 		it("requires rejectionReason when rejecting a TODA", () => {
@@ -80,6 +94,11 @@ describe("eTODA core v1 contract schemas", () => {
 	})
 
 	describe("Fares & Queue & Bookings", () => {
+		it("parses query-string booleans without treating false as true", () => {
+			expect(ListTerminalsQuerySchema.parse({ activeOnly: "false" }).activeOnly).toBe(false)
+			expect(ListTerminalsQuerySchema.parse({ activeOnly: "true" }).activeOnly).toBe(true)
+		})
+
 		it("validates fare estimate request coordinates", () => {
 			const res = FareEstimateRequestSchema.safeParse({
 				todaId: 1,

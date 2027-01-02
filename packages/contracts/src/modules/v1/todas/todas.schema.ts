@@ -11,13 +11,24 @@ export const TodaStatusSchema = z.enum([
 
 export type TodaStatus = z.infer<typeof TodaStatusSchema>
 
+const todaSettingsFields = {
+	acceptWindowSec: z.number().int().min(10).max(300),
+	postTripMin: z.number().int().min(1).max(60),
+	nearbyRadiusM: z.number().int().min(50).max(5000),
+	cancelRestoreSec: z.number().int().min(0).max(600),
+	offlineGraceSec: z.number().int().min(15).max(900),
+}
+
 export const TodaSettingsSchema = z.object({
-	acceptWindowSec: z.number().int().min(10).max(300).default(45),
-	postTripMin: z.number().int().min(1).max(60).default(12),
-	nearbyRadiusM: z.number().int().min(50).max(5000).default(400),
-	cancelRestoreSec: z.number().int().min(0).max(600).default(120),
-	offlineGraceSec: z.number().int().min(15).max(900).default(180),
+	acceptWindowSec: todaSettingsFields.acceptWindowSec.default(45),
+	postTripMin: todaSettingsFields.postTripMin.default(12),
+	nearbyRadiusM: todaSettingsFields.nearbyRadiusM.default(400),
+	cancelRestoreSec: todaSettingsFields.cancelRestoreSec.default(120),
+	offlineGraceSec: todaSettingsFields.offlineGraceSec.default(180),
 })
+
+/** Partial settings without defaults, so omitted keys keep their stored values. */
+export const TodaSettingsPatchSchema = z.object(todaSettingsFields).partial()
 
 export type TodaSettings = z.infer<typeof TodaSettingsSchema>
 
@@ -73,7 +84,9 @@ export const ReviewTodaSchema = z
 		rejectionReason: z.string().trim().max(500).optional(),
 	})
 	.refine(
-		data => data.status !== "rejected" || Boolean(data.rejectionReason && data.rejectionReason.length > 0),
+		data =>
+			data.status !== "rejected" ||
+			Boolean(data.rejectionReason && data.rejectionReason.length > 0),
 		{
 			message: "Rejection reason is required when rejecting a TODA",
 			path: ["rejectionReason"],
@@ -84,7 +97,7 @@ export type ReviewTodaInput = z.infer<typeof ReviewTodaSchema>
 
 export const UpdateTodaSettingsSchema = z.object({
 	id: z.coerce.number().int().positive(),
-	settings: TodaSettingsSchema.partial().optional(),
+	settings: TodaSettingsPatchSchema.optional(),
 	serviceAreaGeojson: z.record(z.string(), z.unknown()).nullable().optional(),
 })
 

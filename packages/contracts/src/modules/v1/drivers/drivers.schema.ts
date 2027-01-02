@@ -1,6 +1,10 @@
 import { z } from "zod"
 
-import { LatitudeSchema, LongitudeSchema } from "../terminals/terminals.schema.js"
+import {
+	LatitudeSchema,
+	LongitudeSchema,
+	QueryBooleanSchema,
+} from "../terminals/terminals.schema.js"
 
 export const DriverStatusSchema = z.enum([
 	"pending",
@@ -43,7 +47,7 @@ export type Driver = z.infer<typeof DriverSchema>
 export const ListDriversQuerySchema = z.object({
 	todaId: z.coerce.number().int().positive().optional(),
 	status: DriverStatusSchema.optional(),
-	isOnline: z.coerce.boolean().optional(),
+	isOnline: QueryBooleanSchema.optional(),
 })
 
 export const RegisterDriverSchema = z.object({
@@ -63,7 +67,9 @@ export const ReviewDriverSchema = z
 		rejectionReason: z.string().trim().max(500).optional(),
 	})
 	.refine(
-		data => data.status !== "rejected" || Boolean(data.rejectionReason && data.rejectionReason.length > 0),
+		data =>
+			data.status !== "rejected" ||
+			Boolean(data.rejectionReason && data.rejectionReason.length > 0),
 		{
 			message: "Rejection reason is required when rejecting a driver",
 			path: ["rejectionReason"],

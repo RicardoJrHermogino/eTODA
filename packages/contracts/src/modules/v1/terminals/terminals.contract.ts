@@ -53,4 +53,15 @@ export const terminalsContract = {
 		})
 		.input(UpdateTerminalSchema)
 		.output(TerminalSchema),
+
+	delete: oc
+		.route({
+			method: "DELETE",
+			path: "/terminals/{id}",
+			summary: "Delete terminal",
+			description: "Delete a terminal that has no queued drivers or active trips",
+			tags: ["Terminals"],
+		})
+		.input(TerminalIdSchema)
+		.output(z.object({ success: z.boolean() })),
 }
