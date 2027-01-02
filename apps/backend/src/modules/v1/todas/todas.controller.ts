@@ -24,7 +24,7 @@ export class TodasController {
 		return implement(v1.todas.list).handler(async ({ input }) => {
 			const userId = session?.user?.id
 			const canReadAll = userId
-				? await this.rbacService.hasPermission(userId, "toda:manage")
+				? await this.rbacService.hasPermission(userId, "platform:manage")
 				: false
 
 			return this.todasService.list({ status: input.status, canReadAll })

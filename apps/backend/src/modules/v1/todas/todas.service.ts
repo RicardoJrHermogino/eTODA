@@ -16,13 +16,7 @@ import type {
 	TodaStatus,
 	UpdateTodaSettingsInput,
 } from "@repo/contracts"
-import {
-	DEFAULT_TODA_SETTINGS,
-	notifications,
-	todaDocuments,
-	todas,
-	users,
-} from "@repo/db/schema"
+import { DEFAULT_TODA_SETTINGS, notifications, todaDocuments, todas, users } from "@repo/db/schema"
 
 import { db } from "@/common/database/database.client"
 import { sendTransactionalEmail } from "@/common/email/transactional-email"
@@ -170,7 +164,7 @@ export class TodasService {
 			throw new NotFoundException(`TODA #${input.id} not found`)
 		}
 
-		if (!isAdmin && existing.applicantUserId && existing.applicantUserId !== requesterUserId) {
+		if (!isAdmin && existing.applicantUserId !== requesterUserId) {
 			throw new ForbiddenException("Officers can only update settings for their own TODA")
 		}
 
@@ -264,10 +258,7 @@ export class TodasService {
 		}))
 	}
 
-	private async notifyReviewOutcome(
-		toda: Toda,
-		outcome: "approved" | "rejected"
-	): Promise<void> {
+	private async notifyReviewOutcome(toda: Toda, outcome: "approved" | "rejected"): Promise<void> {
 		let recipientEmail = toda.contactEmail
 
 		if (!recipientEmail && toda.applicantUserId) {

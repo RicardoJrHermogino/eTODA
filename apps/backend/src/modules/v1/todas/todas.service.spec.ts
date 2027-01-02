@@ -1,6 +1,9 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common"
 
+import { sendTransactionalEmail } from "@/common/email/transactional-email"
 import { R2StorageService } from "@/common/storage/r2-storage.service"
+
+import { assertValidTodaTransition, TodasService } from "./todas.service"
 
 const mockSelect = jest.fn()
 const mockInsert = jest.fn()
@@ -35,9 +38,6 @@ jest.mock("@repo/db/schema", () => ({
 jest.mock("@/common/email/transactional-email", () => ({
 	sendTransactionalEmail: jest.fn().mockResolvedValue({ sent: false, mode: "dev-fallback" }),
 }))
-
-import { sendTransactionalEmail } from "@/common/email/transactional-email"
-import { assertValidTodaTransition, TodasService } from "./todas.service"
 
 function makeTodaRow(overrides: Record<string, unknown> = {}) {
 	const now = new Date("2026-12-23T08:00:00.000Z")
@@ -171,12 +171,51 @@ describe("TodasService", () => {
 			})
 
 			await expect(
-				service.updateSettings(
-					{ id: 1, settings: { acceptWindowSec: 60 } },
-					"other-officer",
-					false
-				)
+				service.updateSettings({ id: 1, settings: { acceptWindowSec: 60 } }, "other-officer", false)
 			).rejects.toThrow(ForbiddenException)
+		})
+
+		it("merges a partial settings patch without resetting the other timers", async () => {
+			const existing = makeTodaRow({ applicantUserId: "officer-1", status: "approved" })
+			mockSelect.mockReturnValueOnce({
+				from: () => ({
+					where: () => ({
+						limit: () => Promise.resolve([existing]),
+					}),
+				}),
+			})
+			const setMock = jest.fn().mockReturnValue({
+				where: () => ({
+					returning: () =>
+						Promise.resolve([
+							{
+								...existing,
+								settings: { ...existing.settings, acceptWindowSec: 30 },
+							},
+						]),
+				}),
+			})
+			mockUpdate.mockReturnValueOnce({ set: setMock })
+
+			const updated = await service.updateSettings(
+				{ id: 1, settings: { acceptWindowSec: 30 } },
+				"officer-1",
+				false
+			)
+
+			expect(setMock).toHaveBeenCalledWith(
+				expect.objectContaining({
+					settings: {
+						acceptWindowSec: 30,
+						postTripMin: 12,
+						nearbyRadiusM: 400,
+						cancelRestoreSec: 120,
+						offlineGraceSec: 180,
+					},
+				})
+			)
+			expect(updated.settings.acceptWindowSec).toBe(30)
+			expect(updated.settings.postTripMin).toBe(12)
 		})
 	})
 
